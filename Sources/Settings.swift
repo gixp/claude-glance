@@ -6,7 +6,8 @@ final class Settings: ObservableObject {
     static let shared = Settings()
     private let d = UserDefaults.standard
 
-    enum Layout: String, CaseIterable { case rings, card }
+    /// both: the card lives on the desktop, the rings float over apps
+    enum Layout: String, CaseIterable { case both, rings, card }
 
     @Published var layout: Layout { didSet { d.set(layout.rawValue, forKey: "layout") } }
     @Published var showOverClaude: Bool { didSet { d.set(showOverClaude, forKey: "showOverClaude") } }
@@ -16,8 +17,15 @@ final class Settings: ObservableObject {
     @Published var menuBarIcon: Bool { didSet { d.set(menuBarIcon, forKey: "menuBarIcon") } }
     @Published var launchAtLogin: Bool { didSet { LoginItem.set(launchAtLogin) } }
     @Published var ringSize: Double { didSet { d.set(ringSize, forKey: "ringSize") } }
+    @Published var colorRunning: String { didSet { d.set(colorRunning, forKey: "colorRunning") } }
+    @Published var colorWaiting: String { didSet { d.set(colorWaiting, forKey: "colorWaiting") } }
+    @Published var colorDone: String { didSet { d.set(colorDone, forKey: "colorDone") } }
+    func resetColors() { colorRunning = "#D97757"; colorWaiting = "#FF9F0A"; colorDone = "#30D158" }
     @Published var ringTextSize: Double { didSet { d.set(ringTextSize, forKey: "ringTextSize") } }
     func resetRingSizes() { ringSize = 40; ringTextSize = 10 }
+    @Published var cardWidth: Double { didSet { d.set(cardWidth, forKey: "cardWidth") } }
+    @Published var cardTextSize: Double { didSet { d.set(cardTextSize, forKey: "cardTextSize") } }
+    func resetCardSizes() { cardWidth = 372; cardTextSize = 13 }
     /// "system", "ru" or "en"
     @Published var language: String {
         didSet {
@@ -31,13 +39,18 @@ final class Settings: ObservableObject {
     private init() {
         let d = UserDefaults.standard
         func bool(_ k: String, _ def: Bool) -> Bool { d.object(forKey: k) == nil ? def : d.bool(forKey: k) }
-        layout = Layout(rawValue: env["CG_LAYOUT"] ?? d.string(forKey: "layout") ?? "") ?? .rings
-        showOverClaude = bool("showOverClaude", false)
+        layout = Layout(rawValue: env["CG_LAYOUT"] ?? d.string(forKey: "layout") ?? "") ?? .both
+        showOverClaude = bool("showOverClaude", true)
         showFinished = bool("showFinished", true)
         finishedTTLMinutes = d.object(forKey: "finishedTTLMinutes") == nil ? 0 : d.integer(forKey: "finishedTTLMinutes")
         menuBarIcon = bool("menuBarIcon", true)
         launchAtLogin = LoginItem.isOn
         ringSize = d.object(forKey: "ringSize") == nil ? 40 : d.double(forKey: "ringSize")
+        cardWidth = d.object(forKey: "cardWidth") == nil ? 372 : d.double(forKey: "cardWidth")
+        cardTextSize = d.object(forKey: "cardTextSize") == nil ? 13 : d.double(forKey: "cardTextSize")
+        colorRunning = d.string(forKey: "colorRunning") ?? "#D97757"
+        colorWaiting = d.string(forKey: "colorWaiting") ?? "#FF9F0A"
+        colorDone = d.string(forKey: "colorDone") ?? "#30D158"
         ringTextSize = d.object(forKey: "ringTextSize") == nil ? 10 : d.double(forKey: "ringTextSize")
         language = d.string(forKey: "language") ?? "system"
     }
@@ -97,10 +110,12 @@ struct SettingsSection<Content: View>: View {
     @ViewBuilder var content: Content
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(title)
-                .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(.secondary)
-                .padding(.leading, 4)
+            if !title.isEmpty {
+                Text(title)
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(.secondary)
+                    .padding(.leading, 4)
+            }
             VStack(alignment: .leading, spacing: 12) { content }
                 .padding(14)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -147,6 +162,7 @@ struct SizeSlider: View {
 
 struct SettingsView: View {
     @ObservedObject var s = Settings.shared
+    @ObservedObject var picker: PickerState
 
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
@@ -157,29 +173,60 @@ struct SettingsView: View {
             }
             .padding(.top, 4)
 
-            SettingsSection(title: t("ВИД", "VIEW")) {
+            Picker("", selection: $picker.tab) {
+                Text(t("Вид", "View")).tag(0)
+                Text(t("Цвета", "Colours")).tag(1)
+                Text(t("Поведение", "Behaviour")).tag(2)
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+
+            switch picker.tab {
+            case 0:
+            SettingsSection(title: "") {
                 Picker("", selection: $s.layout) {
-                    Text(t("Кольца в углу", "Rings in a corner")).tag(Settings.Layout.rings)
-                    Text(t("Одна карточка", "One card")).tag(Settings.Layout.card)
+                    Text(t("Кольца + стол", "Rings + desktop")).tag(Settings.Layout.both)
+                    Text(t("Только кольца", "Rings only")).tag(Settings.Layout.rings)
+                    Text(t("Только карточка", "Card only")).tag(Settings.Layout.card)
                 }
                 .pickerStyle(.segmented)
                 .labelsHidden()
                 SettingRow(title: t("Позиция", "Position"), hint: t("Кольца: правый нижний угол. Карточка: правый верхний.\nДвигать: зажми ⌘ и тащи.", "Rings: bottom-right corner. Card: top-right.\nTo move: hold ⌘ and drag.")) {
                     Button(t("Вернуть по умолчанию", "Reset")) { Actions.resetPosition() }
                 }
+                if s.layout == .both {
+                    Text(t("Карточка со всеми чатами лежит на рабочем столе, под окнами. Кольца плавают поверх приложений и прячутся, когда ты на рабочем столе.",
+                           "The card with all chats lies on the desktop, below windows. The rings float over apps and hide while you are on the desktop."))
+                        .font(.system(size: 11)).foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
                 SizeSlider(title: t("Размер колец", "Ring size"), value: $s.ringSize, range: 28...96)
                 SizeSlider(title: t("Размер процента", "Percentage size"), value: $s.ringTextSize, range: 7...26)
+                SizeSlider(title: t("Ширина карточки", "Card width"), value: $s.cardWidth, range: 280...600)
+                SizeSlider(title: t("Текст карточки", "Card text"), value: $s.cardTextSize, range: 10...22)
                 HStack {
                     Spacer()
-                    Button(t("Сбросить размеры", "Reset sizes")) { s.resetRingSizes() }
+                    Button(t("Сбросить размеры", "Reset sizes")) { s.resetRingSizes(); s.resetCardSizes() }
                 }
                 SettingRow(title: t("Значок в строке меню", "Menu bar icon")) {
                     Toggle("", isOn: $s.menuBarIcon).toggleStyle(.switch).labelsHidden()
                 }
             }
 
+            case 1:
+            SettingsSection(title: "") {
+                ColorChoiceRow(id: "run", title: t("Работает", "Working"), hex: $s.colorRunning, state: picker)
+                ColorChoiceRow(id: "wait", title: t("Ждёт тебя", "Needs you"), hex: $s.colorWaiting, state: picker)
+                ColorChoiceRow(id: "done", title: t("Готово", "Done"), hex: $s.colorDone, state: picker)
+                HStack {
+                    Spacer()
+                    Button(t("Сбросить цвета", "Reset colours")) { s.resetColors() }
+                }
+            }
+
+            default:
             SettingsSection(title: t("КОГДА ПОКАЗЫВАТЬ", "WHEN TO SHOW")) {
-                SettingRow(title: t("Поверх самого Claude", "On top of Claude itself"), hint: t("Обычно прячется, когда Claude на переднем плане", "Normally hidden while Claude is in front")) {
+                SettingRow(title: t("Поверх самого Claude", "On top of Claude itself"), hint: t("Выключено: прячется, когда Claude на переднем плане", "Off: hidden while Claude is in front")) {
                     Toggle("", isOn: $s.showOverClaude).toggleStyle(.switch).labelsHidden()
                 }
                 SettingRow(title: t("Показывать готовые чаты", "Show finished chats")) {
@@ -212,6 +259,8 @@ struct SettingsView: View {
                 }
             }
 
+            }
+
             HStack {
                 Text(t("Данные берутся из файлов десктопного Claude, только чтение.", "Reads the Claude desktop app's files. Read only."))
                     .font(.system(size: 11))
@@ -232,11 +281,32 @@ struct SettingsView: View {
 final class SettingsWindowController: NSObject, NSWindowDelegate {
     private var window: NSWindow?
     private var hostingController: NSHostingController<SettingsView>?
+    private let picker: PickerState = {
+        let p = PickerState()
+        p.tab = Int(env["CG_TAB"] ?? "0") ?? 0       // test hook: open on a tab
+        p.expanded = env["CG_OPEN"]                   // test hook: open a colour row
+        return p
+    }()
+    private var pickerSink: Any?
+
+    // Grows or shrinks the window downward when a colour row opens its hue strip.
+    private func fit() {
+        guard let w = window, let c = hostingController else { return }
+        let size = c.sizeThatFits(in: NSSize(width: 460, height: 2000))
+        var f = w.frame
+        let newFrame = w.frameRect(forContentRect: NSRect(origin: .zero, size: size))
+        f.origin.y += f.height - newFrame.height
+        f.size = newFrame.size
+        w.setFrame(f, display: true, animate: true)
+    }
 
     func show() {
         if window == nil {
-            let controller = NSHostingController(rootView: SettingsView())
+            let controller = NSHostingController(rootView: SettingsView(picker: picker))
             let size = controller.sizeThatFits(in: NSSize(width: 460, height: 2000))
+            pickerSink = picker.objectWillChange.sink { [weak self] _ in
+                DispatchQueue.main.async { self?.fit() }
+            }
             let host = controller.view
             host.frame = NSRect(origin: .zero, size: size)
             host.autoresizingMask = [.width, .height]
@@ -318,7 +388,8 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         menu.addItem(.separator())
         let view = NSMenuItem(title: t("Вид", "View"), action: nil, keyEquivalent: "")
         let sub = NSMenu()
-        for (l, title) in [(Settings.Layout.rings, t("Кольца в углу", "Rings in a corner")), (.card, t("Одна карточка", "One card"))] {
+        for (l, title) in [(Settings.Layout.both, t("Кольца + карточка на столе", "Rings + card on the desktop")),
+                           (.rings, t("Только кольца", "Rings only")), (.card, t("Только карточка", "Card only"))] {
             let mi = NSMenuItem(title: title, action: #selector(setLayout(_:)), keyEquivalent: "")
             mi.target = self
             mi.representedObject = l.rawValue

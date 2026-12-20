@@ -36,14 +36,17 @@ A chat whose main turn has ended but whose **subagents are still running** stays
 
 The overlay hides while Claude itself is in front, and shows again when you switch to another app.
 
-## Two layouts
+## Layouts
 
 <p align="center">
   <img src="docs/card.png" width="400" alt="All chats in one card">
 </p>
 
-- **Rings** (default): a column of rings, bottom-right corner. Hold **Command** and drag it to any edge (without Command a click just opens the chat). In the lower half of the screen the column grows upward, in the upper half downward. In the right half the hover card opens to the left, in the left half to the right.
-- **One card**: all chats in a single Liquid Glass card with a progress bar per chat. It also moves with Command held.
+- **Rings + desktop** (default): the card with all chats lies on the desktop, below every window, on all Spaces. The rings float over your apps and hide while you are on the desktop (Finder in front with no Finder window open), so you always see one of the two, never both.
+- **Rings only**: a column of rings, bottom-right corner.
+- **Card only**: all chats in a single Liquid Glass card over your apps, top-right.
+
+Hold **Command** and drag the rings or the card to move them; without Command a click opens the chat. Near the bottom of the screen the ring column grows upward, near the top downward; in the right half the hover card opens to the left, in the left half to the right. Finished chats disappear from both once you open them.
 
 ## Settings
 
@@ -53,13 +56,9 @@ Open them from the menu bar icon, by right-clicking a ring or the card, or by la
   <img src="docs/settings.png" width="420" alt="Settings window">
 </p>
 
-- layout and position reset
-- ring size and percentage size (sliders)
-- menu bar icon on or off
-- show on top of Claude itself
-- show finished chats, and when to remove them (when you open the chat, or after 5, 15 or 60 minutes)
-- interface language (system, Russian, English)
-- open at login
+- **View**: layout, position reset, ring size, percentage size, card width, card text size, menu bar icon
+- **Colours**: one colour per state (working, needs you, done). Each shows its current colour; "Change colour" opens presets plus hue, saturation and brightness strips
+- **Behaviour**: show on top of Claude itself (on by default), show finished chats and when to remove them, interface language, open at login
 
 The interface follows the system language (Russian or English) unless you pick one in Settings.
 

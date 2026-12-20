@@ -306,6 +306,8 @@ final class StatusStore: ObservableObject {
     @Published private(set) var rows: [Row] = []
     @Published private(set) var claudeRunning = false
     @Published private(set) var claudeFrontmost = false
+    /// Finder in front with no Finder window open: the person is looking at the desktop.
+    @Published private(set) var desktopFocused = false
 
     private let reader = SessionReader()
     private var running: [String: Date] = [:]
@@ -338,6 +340,21 @@ final class StatusStore: ObservableObject {
         let front = NSWorkspace.shared.frontmostApplication?.bundleIdentifier == claudeBundleID
         if isRunning != claudeRunning { claudeRunning = isRunning }
         if front != claudeFrontmost { claudeFrontmost = front }
+        let desk = Self.desktopIsFocused()
+        if desk != desktopFocused { desktopFocused = desk }
+    }
+
+    static func desktopIsFocused() -> Bool {
+        guard let finder = NSWorkspace.shared.frontmostApplication,
+              finder.bundleIdentifier == "com.apple.finder" else { return false }
+        let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID)
+            as? [[String: Any]] ?? []
+        for w in list where (w[kCGWindowOwnerPID as String] as? pid_t) == finder.processIdentifier
+            && (w[kCGWindowLayer as String] as? Int) == 0 {
+            if let b = w[kCGWindowBounds as String] as? [String: Any],
+               ((b["Width"] as? Double) ?? 0) > 120, ((b["Height"] as? Double) ?? 0) > 120 { return false }
+        }
+        return true
     }
 
     func tick() {

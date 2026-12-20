@@ -1,7 +1,7 @@
 import AppKit
 import SwiftUI
 
-let cardWidth: CGFloat = 372
+var cardWidth: CGFloat { CGFloat(Settings.shared.cardWidth) }
 let hoverCardWidth: CGFloat = 320
 let windowPad: CGFloat = 14
 let cardVPad: CGFloat = 4
@@ -17,9 +17,9 @@ let claudeCoral = NSColor(red: 0.85, green: 0.47, blue: 0.34, alpha: 1)
 
 func stateColor(_ s: RowState) -> NSColor {
     switch s {
-    case .running: return claudeCoral
-    case .waiting, .question: return .systemOrange
-    case .done: return .systemGreen
+    case .running: return NSColor(hex: Settings.shared.colorRunning) ?? claudeCoral
+    case .waiting, .question: return NSColor(hex: Settings.shared.colorWaiting) ?? .systemOrange
+    case .done: return NSColor(hex: Settings.shared.colorDone) ?? .systemGreen
     }
 }
 
@@ -221,15 +221,19 @@ struct RingProgress: NSViewRepresentable {
 // MARK: - Card layout: all chats in one card
 
 struct RowView: View {
+    @ObservedObject var settings = Settings.shared
     let row: Row
     let onDrag: (DragPhase) -> Void
+
+    /// text scale from the "Card text" slider (13 pt = 1)
+    var k: CGFloat { CGFloat(settings.cardTextSize) / 13 }
 
     var accent: Color { Color(nsColor: stateColor(row.state)) }
 
     var need: (String, Color)? {
         switch row.state {
-        case .waiting: return (t("Нужен твой ответ в чате", "Needs your answer in the chat"), .orange)
-        case .question: return (t("Вопрос: ", "Question: ") + (row.question ?? t("ждёт ответа", "waiting for an answer")), .orange)
+        case .waiting: return (t("Нужен твой ответ в чате", "Needs your answer in the chat"), Color(nsColor: stateColor(.waiting)))
+        case .question: return (t("Вопрос: ", "Question: ") + (row.question ?? t("ждёт ответа", "waiting for an answer")), Color(nsColor: stateColor(.waiting)))
         case .running, .done: return nil
         }
     }
@@ -245,13 +249,13 @@ struct RowView: View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 8) {
                 Text(row.task ?? row.title)
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(.system(size: 13 * k, weight: .semibold))
                     .lineLimit(1)
                     .truncationMode(.tail)
                 Spacer(minLength: 0)
                 if row.folder != "No folder" {
                     Text(row.folder)
-                        .font(.system(size: 10.5, weight: .medium))
+                        .font(.system(size: 10.5 * k, weight: .medium))
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                         .fixedSize()
@@ -262,7 +266,7 @@ struct RowView: View {
             }
             if let n = need {
                 Text(n.0)
-                    .font(.system(size: 12, weight: .medium))
+                    .font(.system(size: 12 * k, weight: .medium))
                     .foregroundStyle(n.1)
                     .lineLimit(1)
             }
@@ -279,15 +283,15 @@ struct RowView: View {
                     }
                 }
             }
-            .font(.system(size: 11.5))
+            .font(.system(size: 11.5 * k))
             .foregroundStyle(.secondary)
             HStack(spacing: 10) {
                 ProgressStrip(fraction: row.progress, color: stateColor(row.state),
                               animating: row.state == .running)
-                    .frame(height: 4)
+                    .frame(height: 4 * k)
                 if let p = percentText {
                     Text(p)
-                        .font(.system(size: 11, weight: .semibold).monospacedDigit())
+                        .font(.system(size: 11 * k, weight: .semibold).monospacedDigit())
                         .foregroundStyle(accent)
                         .fixedSize()
                 }
@@ -317,8 +321,9 @@ func overlayMenu() -> some View {
     Group {
         Button(t("Настройки…", "Settings…")) { Actions.openSettings() }
         Menu(t("Вид", "View")) {
-            Button(t("Кольца в углу", "Rings in a corner")) { Settings.shared.layout = .rings }
-            Button(t("Одна карточка", "One card")) { Settings.shared.layout = .card }
+            Button(t("Кольца + карточка на столе", "Rings + card on the desktop")) { Settings.shared.layout = .both }
+            Button(t("Только кольца", "Rings only")) { Settings.shared.layout = .rings }
+            Button(t("Только карточка", "Card only")) { Settings.shared.layout = .card }
         }
         Button(t("Вернуть на место по умолчанию", "Reset position")) { Actions.resetPosition() }
         Divider()
@@ -327,6 +332,7 @@ func overlayMenu() -> some View {
 }
 
 struct CardListView: View {
+    @ObservedObject var settings = Settings.shared
     @ObservedObject var store: StatusStore
     @ObservedObject var visibility: Visibility
     let onDrag: (DragPhase) -> Void
@@ -393,11 +399,11 @@ struct RingView: View {
             // Claude waits for your reply
             Image(systemName: "ellipsis.bubble.fill")
                 .font(.system(size: ringText * 1.3, weight: .semibold))
-                .foregroundStyle(.orange)
+                .foregroundStyle(Color(nsColor: stateColor(.waiting)))
         case .done:
             Image(systemName: "checkmark")
                 .font(.system(size: ringText * 1.3, weight: .heavy))
-                .foregroundStyle(.green)
+                .foregroundStyle(Color(nsColor: stateColor(.done)))
         }
     }
 
@@ -462,6 +468,7 @@ final class HoverTarget: ObservableObject {
 
 // Details of one chat, shown next to its ring.
 struct HoverRowView: View {
+    @ObservedObject var settings = Settings.shared
     let row: Row
 
     var need: String? {
@@ -485,25 +492,28 @@ struct HoverRowView: View {
             if let need {
                 Text(need)
                     .font(.system(size: 12, weight: .medium))
-                    .foregroundStyle(.orange)
+                    .foregroundStyle(Color(nsColor: stateColor(.waiting)))
                     .lineLimit(2)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            Text(badge)
-                .font(.system(size: 11, weight: .medium))
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
-                .truncationMode(.tail)
-                .padding(.horizontal, 8)
-                .padding(.vertical, 3)
-                .background(Capsule().fill(Color.primary.opacity(0.09)))
-            if row.state == .running || row.state == .waiting {
-                TimelineView(.periodic(from: .now, by: 1)) { ctx in
-                    Text(formatDuration(ctx.date.timeIntervalSince(row.startedAt ?? ctx.date))
-                         + (row.agents > 0 ? t("  ·  субагентов: \(row.agents)", "  ·  subagents: \(row.agents)") : ""))
-                        .font(.system(size: 11.5, weight: .medium).monospacedDigit())
-                        .foregroundStyle(.secondary)
-                        .padding(.leading, 2)
+            // badge with the chat, and how long it has been working, on one line
+            HStack(spacing: 8) {
+                Text(badge)
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 3)
+                    .background(Capsule().fill(Color.primary.opacity(0.09)))
+                if row.state == .running || row.state == .waiting {
+                    TimelineView(.periodic(from: .now, by: 1)) { ctx in
+                        Text(formatDuration(ctx.date.timeIntervalSince(row.startedAt ?? ctx.date))
+                             + (row.agents > 0 ? t("  ·  субагентов: \(row.agents)", "  ·  subagents: \(row.agents)") : ""))
+                            .font(.system(size: 11.5, weight: .medium).monospacedDigit())
+                            .foregroundStyle(.secondary)
+                            .fixedSize()
+                    }
                 }
             }
         }

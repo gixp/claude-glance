@@ -95,9 +95,24 @@ final class CardController {
     private var visible = false
     private var cardHeight: CGFloat = 90
     var enabled = false { didSet { update() } }
+    /// On the desktop: below every window, on all Spaces, shown whenever there is something to show.
+    var onDesktop = false {
+        didSet {
+            guard onDesktop != oldValue else { return }
+            if onDesktop {
+                panel.level = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.desktopIconWindow)) + 1)
+                panel.collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle]
+            } else {
+                panel.level = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.dockWindow)) - 1)
+                panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
+            }
+            layout(); update()
+        }
+    }
 
-    private let kX = env["CG_SESSIONS_ROOT"] == nil ? "anchorTopRightX" : "testAnchorX"
-    private let kY = env["CG_SESSIONS_ROOT"] == nil ? "anchorTopRightY" : "testAnchorY"
+    private var prefix: String { (env["CG_SESSIONS_ROOT"] == nil ? "" : "test") + (onDesktop ? "deskCard" : "anchorTopRight") }
+    private var kX: String { prefix + "X" }
+    private var kY: String { prefix + "Y" }
 
     init(store: StatusStore) {
         self.store = store
@@ -129,6 +144,10 @@ final class CardController {
             }
         }
         let vf = (NSScreen.screens.first ?? NSScreen.main!).visibleFrame
+        if onDesktop {
+            // top-left of the desktop, out of the way of corner widgets
+            return NSPoint(x: vf.minX + 16 + cardWidth + windowPad * 2, y: vf.maxY - 8)
+        }
         return NSPoint(x: vf.maxX - 6, y: vf.maxY - 4)
     }
 
@@ -138,7 +157,7 @@ final class CardController {
         layout()
     }
 
-    private func layout() {
+    func layout() {
         guard !drag.moving else { return }
         let a = anchor
         let w = cardWidth + windowPad * 2, h = cardHeight + windowPad * 2
@@ -147,7 +166,7 @@ final class CardController {
     }
 
     func update() {
-        let show = enabled && store.shouldShow
+        let show = enabled && (onDesktop ? store.claudeRunning && !store.rows.isEmpty : store.shouldShow)
         if show {
             layout()
             if !visible { visible = true; visibility.shown = true; fade(panel, in: true) }
@@ -221,6 +240,7 @@ final class RingsController {
         }
 
         loadPlacement()
+        cancellables.append(store.$desktopFocused.sink { [weak self] _ in DispatchQueue.main.async { self?.update() } })
         if let id = env["CG_HOVER"] {      // test hook: pretend a ring is hovered
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in self?.ui.hoveredRing = id }
         }
@@ -275,7 +295,8 @@ final class RingsController {
     }
 
     func update() {
-        let show = enabled && store.shouldShow
+        let onDesk = Settings.shared.layout == .both && store.desktopFocused
+        let show = enabled && store.shouldShow && !onDesk
         if show {
             layout()
             if !visible { visible = true; visibility.shown = true; fade(panel, in: true) }
@@ -402,15 +423,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             let s = Settings.shared
             cancellables.append(s.$layout.sink { [weak self] l in
                 DispatchQueue.main.async {
-                    self?.card.enabled = (l == .card)
-                    self?.rings.enabled = (l == .rings)
+                    self?.card.onDesktop = (l == .both)
+                    self?.card.enabled = (l != .rings)
+                    self?.rings.enabled = (l != .card)
                 }
             })
             cancellables.append(s.$menuBarIcon.sink { [weak self] on in
                 DispatchQueue.main.async { self?.statusItem.setVisible(on) }
             })
             cancellables.append(s.objectWillChange.sink { [weak self] in
-                DispatchQueue.main.async { self?.store.tick(); self?.rings.update() }
+                DispatchQueue.main.async { self?.store.tick(); self?.rings.update(); self?.card.layout() }
             })
         }
     }
@@ -431,7 +453,7 @@ struct Main {
         }
         if let i = CommandLine.arguments.firstIndex(of: "--render-settings"), i + 1 < CommandLine.arguments.count {
             MainActor.assumeIsolated {
-                let r = ImageRenderer(content: SettingsView()
+                let r = ImageRenderer(content: SettingsView(picker: PickerState())
                     .background(Color(white: 0.16)).environment(\.colorScheme, .dark))
                 r.scale = 2
                 if let img = r.nsImage, let tiff = img.tiffRepresentation,
