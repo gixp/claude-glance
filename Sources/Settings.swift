@@ -15,6 +15,9 @@ final class Settings: ObservableObject {
     @Published var finishedTTLMinutes: Int { didSet { d.set(finishedTTLMinutes, forKey: "finishedTTLMinutes") } }
     @Published var menuBarIcon: Bool { didSet { d.set(menuBarIcon, forKey: "menuBarIcon") } }
     @Published var launchAtLogin: Bool { didSet { LoginItem.set(launchAtLogin) } }
+    @Published var ringSize: Double { didSet { d.set(ringSize, forKey: "ringSize") } }
+    @Published var ringTextSize: Double { didSet { d.set(ringTextSize, forKey: "ringTextSize") } }
+    func resetRingSizes() { ringSize = 40; ringTextSize = 10 }
     /// "system", "ru" or "en"
     @Published var language: String {
         didSet {
@@ -34,6 +37,8 @@ final class Settings: ObservableObject {
         finishedTTLMinutes = d.object(forKey: "finishedTTLMinutes") == nil ? 0 : d.integer(forKey: "finishedTTLMinutes")
         menuBarIcon = bool("menuBarIcon", true)
         launchAtLogin = LoginItem.isOn
+        ringSize = d.object(forKey: "ringSize") == nil ? 40 : d.double(forKey: "ringSize")
+        ringTextSize = d.object(forKey: "ringTextSize") == nil ? 10 : d.double(forKey: "ringTextSize")
         language = d.string(forKey: "language") ?? "system"
     }
 }
@@ -124,6 +129,22 @@ struct SettingRow<Control: View>: View {
     }
 }
 
+struct SizeSlider: View {
+    let title: String
+    @Binding var value: Double
+    let range: ClosedRange<Double>
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Text(title).font(.system(size: 13))
+                Spacer()
+                Text("\(Int(value.rounded())) pt").font(.system(size: 12).monospacedDigit()).foregroundStyle(.secondary)
+            }
+            Slider(value: $value, in: range)
+        }
+    }
+}
+
 struct SettingsView: View {
     @ObservedObject var s = Settings.shared
 
@@ -145,6 +166,12 @@ struct SettingsView: View {
                 .labelsHidden()
                 SettingRow(title: t("Позиция", "Position"), hint: t("Кольца: правый нижний угол. Карточка: правый верхний.\nДвигать: зажми ⌘ и тащи.", "Rings: bottom-right corner. Card: top-right.\nTo move: hold ⌘ and drag.")) {
                     Button(t("Вернуть по умолчанию", "Reset")) { Actions.resetPosition() }
+                }
+                SizeSlider(title: t("Размер колец", "Ring size"), value: $s.ringSize, range: 28...96)
+                SizeSlider(title: t("Размер процента", "Percentage size"), value: $s.ringTextSize, range: 7...26)
+                HStack {
+                    Spacer()
+                    Button(t("Сбросить размеры", "Reset sizes")) { s.resetRingSizes() }
                 }
                 SettingRow(title: t("Значок в строке меню", "Menu bar icon")) {
                     Toggle("", isOn: $s.menuBarIcon).toggleStyle(.switch).labelsHidden()

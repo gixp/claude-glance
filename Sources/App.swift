@@ -410,7 +410,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 DispatchQueue.main.async { self?.statusItem.setVisible(on) }
             })
             cancellables.append(s.objectWillChange.sink { [weak self] in
-                DispatchQueue.main.async { self?.store.tick() }
+                DispatchQueue.main.async { self?.store.tick(); self?.rings.update() }
             })
         }
     }

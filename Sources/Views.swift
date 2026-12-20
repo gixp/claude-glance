@@ -7,8 +7,10 @@ let windowPad: CGFloat = 14
 let cardVPad: CGFloat = 4
 let maxRows = 5
 let moreHeight: CGFloat = 26
-let ringSize: CGFloat = 40
-let ringSpacing: CGFloat = 12
+// Ring and percentage sizes come from Settings (sliders).
+var ringSize: CGFloat { CGFloat(Settings.shared.ringSize) }
+var ringSpacing: CGFloat { max(8, ringSize * 0.3) }
+var ringText: CGFloat { CGFloat(Settings.shared.ringTextSize) }
 let maxRings = 8
 
 let claudeCoral = NSColor(red: 0.85, green: 0.47, blue: 0.34, alpha: 1)
@@ -147,7 +149,7 @@ final class RingNSView: NSView {
     var fraction: Double? = nil { didSet { update() } }
     var color: NSColor = claudeCoral { didSet { update() } }
     var spinning = false { didSet { update() } }
-    let lineWidth: CGFloat = 4
+    var lineWidth: CGFloat { max(2.5, min(bounds.width, bounds.height) * 0.1) }
 
     override init(frame: NSRect) { super.init(frame: frame); setup() }
     required init?(coder: NSCoder) { super.init(coder: coder); setup() }
@@ -367,6 +369,7 @@ struct CardListView: View {
 // MARK: - Rings layout: a column of rings, a card on hover
 
 struct RingView: View {
+    @ObservedObject var settings = Settings.shared
     let row: Row
     @ObservedObject var ui: UIState
     let onDrag: (DragPhase) -> Void
@@ -377,23 +380,23 @@ struct RingView: View {
             if let p = row.progress {
                 HStack(alignment: .firstTextBaseline, spacing: 0) {
                     Text("\(Int((p * 100).rounded()))")
-                        .font(.system(size: 10, weight: .bold, design: .rounded).monospacedDigit())
+                        .font(.system(size: ringText, weight: .bold, design: .rounded).monospacedDigit())
                     Text("%")
-                        .font(.system(size: 7, weight: .bold, design: .rounded))
+                        .font(.system(size: ringText * 0.7, weight: .bold, design: .rounded))
                 }
             } else if row.agents > 0 {
                 // no task list: the ring spins; the number is how many subagents work
                 Text("\(row.agents)")
-                    .font(.system(size: 12, weight: .bold, design: .rounded).monospacedDigit())
+                    .font(.system(size: ringText * 1.2, weight: .bold, design: .rounded).monospacedDigit())
             }
         case .waiting, .question:
             // Claude waits for your reply
             Image(systemName: "ellipsis.bubble.fill")
-                .font(.system(size: 13, weight: .semibold))
+                .font(.system(size: ringText * 1.3, weight: .semibold))
                 .foregroundStyle(.orange)
         case .done:
             Image(systemName: "checkmark")
-                .font(.system(size: 13, weight: .heavy))
+                .font(.system(size: ringText * 1.3, weight: .heavy))
                 .foregroundStyle(.green)
         }
     }
@@ -425,6 +428,7 @@ struct RingView: View {
 }
 
 struct RingsView: View {
+    @ObservedObject var settings = Settings.shared
     @ObservedObject var store: StatusStore
     @ObservedObject var ui: UIState
     @ObservedObject var visibility: Visibility

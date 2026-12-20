@@ -54,6 +54,7 @@ Open them from the menu bar icon, by right-clicking a ring or the card, or by la
 </p>
 
 - layout and position reset
+- ring size and percentage size (sliders)
 - menu bar icon on or off
 - show on top of Claude itself
 - show finished chats, and when to remove them (when you open the chat, or after 5, 15 or 60 minutes)
