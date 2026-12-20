@@ -143,7 +143,7 @@ struct SettingsView: View {
                 }
                 .pickerStyle(.segmented)
                 .labelsHidden()
-                SettingRow(title: t("Позиция", "Position"), hint: t("Кольца: правый нижний угол. Карточка: правый верхний.\nКольца можно перетащить к любому краю.", "Rings: bottom-right corner. Card: top-right.\nDrag the rings to any edge.")) {
+                SettingRow(title: t("Позиция", "Position"), hint: t("Кольца: правый нижний угол. Карточка: правый верхний.\nДвигать: зажми ⌘ и тащи.", "Rings: bottom-right corner. Card: top-right.\nTo move: hold ⌘ and drag.")) {
                     Button(t("Вернуть по умолчанию", "Reset")) { Actions.resetPosition() }
                 }
                 SettingRow(title: t("Значок в строке меню", "Menu bar icon")) {

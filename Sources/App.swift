@@ -51,6 +51,7 @@ final class DragTracker {
     private var startMouse: NSPoint?
     private var startOrigin: NSPoint?
     private(set) var moving = false
+    private var movingWindow = false     // the drag started with Command held
 
     func handle(_ phase: DragPhase, panel: NSWindow?, canMove: Bool = true,
                 movedTo: (NSRect) -> Void, clicked: (Row) -> Void) {
@@ -61,11 +62,12 @@ final class DragTracker {
             guard let sm = startMouse, let so = startOrigin else { return }
             let dx = mouse.x - sm.x, dy = mouse.y - sm.y
             if !moving && hypot(dx, dy) > 4 { moving = true }
-            if moving && canMove { panel?.setFrameOrigin(NSPoint(x: so.x + dx, y: so.y + dy)) }
+            if moving && canMove { movingWindow = true }
+            if movingWindow { panel?.setFrameOrigin(NSPoint(x: so.x + dx, y: so.y + dy)) }
         case .ended(let row):
-            let wasMoving = moving
-            startMouse = nil; startOrigin = nil; moving = false
-            if wasMoving { if canMove, let f = panel?.frame { movedTo(f) } } else { clicked(row) }
+            let wasMoving = moving, moved = movingWindow
+            startMouse = nil; startOrigin = nil; moving = false; movingWindow = false
+            if wasMoving { if moved, let f = panel?.frame { movedTo(f) } } else { clicked(row) }
         }
     }
 }
@@ -160,7 +162,7 @@ final class CardController {
     }
 
     private func handleDrag(_ phase: DragPhase) {
-        drag.handle(phase, panel: panel, movedTo: { f in
+        drag.handle(phase, panel: panel, canMove: NSEvent.modifierFlags.contains(.command), movedTo: { f in
             UserDefaults.standard.set(f.maxX, forKey: kX)
             UserDefaults.standard.set(f.maxY, forKey: kY)
         }, clicked: { row in store.open(row) })
@@ -350,8 +352,8 @@ final class RingsController {
     }
 
     private func handleDrag(_ phase: DragPhase) {
-        if case .changed = phase, drag.moving { hideCard(now: true) }
-        drag.handle(phase, panel: panel, movedTo: { f in
+        if case .changed = phase, drag.moving, NSEvent.modifierFlags.contains(.command) { hideCard(now: true) }
+        drag.handle(phase, panel: panel, canMove: NSEvent.modifierFlags.contains(.command), movedTo: { f in
             // Grow away from the nearer screen edge; open the card toward the wider side.
             let vf = screenContaining(NSPoint(x: f.midX, y: f.midY)).visibleFrame
             let up = f.midY < vf.midY

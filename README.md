@@ -42,8 +42,8 @@ The overlay hides while Claude itself is in front, and shows again when you swit
   <img src="docs/card.png" width="400" alt="All chats in one card">
 </p>
 
-- **Rings** (default): a column of rings, bottom-right corner. Drag it to any edge. In the lower half of the screen the column grows upward, in the upper half downward. In the right half the hover card opens to the left, in the left half to the right.
-- **One card**: all chats in a single Liquid Glass card with a progress bar per chat.
+- **Rings** (default): a column of rings, bottom-right corner. Hold **Command** and drag it to any edge (without Command a click just opens the chat). In the lower half of the screen the column grows upward, in the upper half downward. In the right half the hover card opens to the left, in the left half to the right.
+- **One card**: all chats in a single Liquid Glass card with a progress bar per chat. It also moves with Command held.
 
 ## Settings
 
