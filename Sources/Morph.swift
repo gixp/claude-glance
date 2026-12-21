@@ -1,8 +1,9 @@
 // "Rings + desktop" layout: one element per chat that changes shape.
 // On the desktop it is a card (title, line under it, ring); in any app it
 // folds into just its ring. Hovering a folded ring unfolds that one card.
-// The column sits in one of the four screen corners and grows away from it;
-// the ring is always on the corner side, so it stays put while the card unfolds.
+// The column sits in one of the four screen corners and grows away from it.
+// By default the ring is on the side away from the screen edge (cards on the
+// left edge: ring on the right), and a folding card slides its ring to the edge.
 
 import AppKit
 import SwiftUI
@@ -36,9 +37,9 @@ struct MorphItemView: View {
     var k: CGFloat { CGFloat(settings.cardTextSize) / 13 }
     var ring: CGFloat { CGFloat(settings.cardRingSize) }
     var pad: CGFloat { 8 * k }
-    // full round on the ring side, a softer corner on the text side
+    // full round on the ring side, a softer corner on the text side; folded it is a circle
     var shape: UnevenRoundedRectangle {
-        let soft = CGFloat(settings.cardLeftRadius), round: CGFloat = 200
+        let soft: CGFloat = open ? CGFloat(settings.cardLeftRadius) : 200, round: CGFloat = 200
         return ringLeft
             ? UnevenRoundedRectangle(topLeadingRadius: round, bottomLeadingRadius: round,
                                      bottomTrailingRadius: soft, topTrailingRadius: soft, style: .continuous)
@@ -92,6 +93,9 @@ struct MorphItemView: View {
         .frame(width: ring, height: ring)
     }
 
+    // width of the text column: the card minus the ring and the paddings
+    var textWidth: CGFloat { max(40, cardWidth - ring - 2 * pad - 12 * k - 20 * k + pad) }
+
     var text: some View {
         let sub = subtitle
         return VStack(alignment: .leading, spacing: 2 * k) {
@@ -105,26 +109,26 @@ struct MorphItemView: View {
                 .lineLimit(1)
                 .truncationMode(.tail)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(width: textWidth, alignment: .leading)
     }
 
+    // One glass shape that never disappears: unfolded it is the card, folded it
+    // shrinks into a circle around the ring. The text keeps its width and slides
+    // under the clipping edge while it fades, so nothing pops out of existence.
     var body: some View {
-        HStack(spacing: 12 * k) {
-            if ringLeft { ringView }
-            if open { text.transition(.opacity.combined(with: .scale(scale: 0.96, anchor: ringLeft ? .leading : .trailing))) }
-            if !ringLeft { ringView }
+        ZStack(alignment: ringLeft ? .leading : .trailing) {
+            text
+                .padding(ringLeft ? .leading : .trailing, ring + pad + 12 * k)
+                .padding(ringLeft ? .trailing : .leading, 20 * k)
+                .opacity(open ? 1 : 0)
+                .animation(open ? .easeOut(duration: 0.28).delay(0.12) : .easeIn(duration: 0.16), value: open)
+            ringView
+                .padding(pad)
         }
-        .padding(.leading, open && !ringLeft ? 20 * k : pad)
-        .padding(.trailing, open && ringLeft ? 20 * k : pad)
         .frame(width: open ? cardWidth : ring + 2 * pad, height: ring + 2 * pad,
                alignment: ringLeft ? .leading : .trailing)
-        .background {
-            if open {
-                Color.clear
-                    .glassEffect(.regular.interactive(), in: shape)
-                    .transition(.opacity)
-            }
-        }
+        .clipShape(shape)
+        .glassEffect(.regular.interactive(), in: shape)
         .contentShape(shape)
     }
 }
@@ -145,7 +149,7 @@ struct MorphView: View {
             VStack(alignment: state.corner.left ? .leading : .trailing, spacing: 8) {
                 ForEach(ordered) { row in
                     MorphItemView(row: row, open: state.expanded || ui.hoveredRing == row.id,
-                                  ringLeft: settings.ringSide == "auto" ? state.corner.left : settings.ringSide == "left")
+                                  ringLeft: settings.ringSide == "auto" ? !state.corner.left : settings.ringSide == "left")
                         .onHover { h in
                             guard !state.expanded else { return }
                             if h { ui.hoveredRing = row.id } else if ui.hoveredRing == row.id { ui.hoveredRing = nil }
@@ -159,8 +163,8 @@ struct MorphView: View {
             }
             .padding(windowPad)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: state.corner.alignment)
-            .animation(.spring(response: 0.42, dampingFraction: 0.84), value: state.expanded)
-            .animation(.spring(response: 0.34, dampingFraction: 0.84), value: ui.hoveredRing)
+            .animation(.spring(response: 0.55, dampingFraction: 0.86), value: state.expanded)
+            .animation(.spring(response: 0.45, dampingFraction: 0.86), value: ui.hoveredRing)
             .animation(.spring(response: 0.4, dampingFraction: 0.85), value: store.rows.map(\.id))
             .contextMenu { overlayMenu() }
         } else {
@@ -261,7 +265,7 @@ final class MorphController {
                     }
                 }
                 shrinkWork = work
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.5, execute: work)
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.75, execute: work)
             }
         } else {
             panel.setFrame(frame(wide: false), display: true)
