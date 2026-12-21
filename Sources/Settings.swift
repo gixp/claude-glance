@@ -25,7 +25,7 @@ final class Settings: ObservableObject {
     func resetRingSizes() { ringSize = 40; ringTextSize = 10; ringThickness = 4 }
     @Published var cardWidth: Double { didSet { d.set(cardWidth, forKey: "cardWidth") } }
     @Published var cardTextSize: Double { didSet { d.set(cardTextSize, forKey: "cardTextSize") } }
-    func resetCardSizes() { cardWidth = 280; cardTextSize = 13; cardBarThickness = 4; cardRingSize = 40; cardLeftRadius = 14; cardPercentSize = 11; compactPadding = 0 }
+    func resetCardSizes() { cardWidth = 280; cardTextSize = 13; cardBarThickness = 4; cardRingSize = 40; cardLeftRadius = 14; cardPercentSize = 11; compactPadding = 4 }
     /// glass around the ring while folded, in points
     @Published var compactPadding: Double { didSet { d.set(compactPadding, forKey: "compactPadding") } }
     /// size of the number inside the ring
@@ -65,7 +65,7 @@ final class Settings: ObservableObject {
         expandOnDesktop = bool("expandOnDesktop", true)
         ringSide = d.string(forKey: "ringSide") ?? "auto"
         cardPercentSize = d.object(forKey: "cardPercentSize") == nil ? 11 : d.double(forKey: "cardPercentSize")
-        compactPadding = d.object(forKey: "compactPadding") == nil ? 0 : d.double(forKey: "compactPadding")
+        compactPadding = d.object(forKey: "compactPadding") == nil ? 4 : d.double(forKey: "compactPadding")
         cardLeftRadius = d.object(forKey: "cardLeftRadius") == nil ? 14 : d.double(forKey: "cardLeftRadius")
         cardTextSize = d.object(forKey: "cardTextSize") == nil ? 13 : d.double(forKey: "cardTextSize")
         colorRunning = d.string(forKey: "colorRunning") ?? "#D97757"

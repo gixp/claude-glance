@@ -111,7 +111,7 @@ Environment variables for testing with fake data:
 | `CG_LANG=en\|ru` | interface language |
 | `CG_HOVER=<session id>` | open the hover card of that chat |
 
-The icon is drawn by `tools/make-icon.swift`.
+The icon is `docs/icon-1024.png`; `Resources/AppIcon.icns` is made from it with `iconutil`.
 
 Sources: `Sources/main.swift` (reading Claude's state, status logic), `Sources/Views.swift` (rings, cards, progress bars), `Sources/App.swift` (windows and placement), `Sources/Settings.swift` (settings, settings window, menu bar icon).
 
