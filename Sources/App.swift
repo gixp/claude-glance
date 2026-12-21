@@ -76,7 +76,8 @@ final class DragTracker {
 func fade(_ panel: NSPanel, in show: Bool, done: (() -> Void)? = nil) {
     if show { panel.orderFrontRegardless() }
     NSAnimationContext.runAnimationGroup({ ctx in
-        ctx.duration = show ? 0.2 : 0.16
+        ctx.duration = show ? 0.12 : 0.09
+        ctx.timingFunction = CAMediaTimingFunction(name: show ? .easeOut : .easeIn)
         panel.animator().alphaValue = show ? 1 : 0
     }, completionHandler: {
         MainActor.assumeIsolated { done?() }
@@ -305,8 +306,7 @@ final class RingsController {
                 visible = false
                 fade(panel, in: false) { [weak self] in
                     guard let self, !self.visible else { return }
-                    self.visibility.shown = false
-                    self.panel.orderOut(nil)
+                    self.panel.orderOut(nil)     // content stays built: the next show is instant
                 }
             }
             hideCard(now: true)

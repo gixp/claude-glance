@@ -22,10 +22,12 @@ final class Settings: ObservableObject {
     @Published var colorDone: String { didSet { d.set(colorDone, forKey: "colorDone") } }
     func resetColors() { colorRunning = "#D97757"; colorWaiting = "#FF9F0A"; colorDone = "#30D158" }
     @Published var ringTextSize: Double { didSet { d.set(ringTextSize, forKey: "ringTextSize") } }
-    func resetRingSizes() { ringSize = 40; ringTextSize = 10 }
+    func resetRingSizes() { ringSize = 40; ringTextSize = 10; ringThickness = 4 }
     @Published var cardWidth: Double { didSet { d.set(cardWidth, forKey: "cardWidth") } }
     @Published var cardTextSize: Double { didSet { d.set(cardTextSize, forKey: "cardTextSize") } }
-    func resetCardSizes() { cardWidth = 372; cardTextSize = 13 }
+    func resetCardSizes() { cardWidth = 372; cardTextSize = 13; cardBarThickness = 4 }
+    @Published var ringThickness: Double { didSet { d.set(ringThickness, forKey: "ringThickness") } }
+    @Published var cardBarThickness: Double { didSet { d.set(cardBarThickness, forKey: "cardBarThickness") } }
     /// "system", "ru" or "en"
     @Published var language: String {
         didSet {
@@ -47,6 +49,8 @@ final class Settings: ObservableObject {
         launchAtLogin = LoginItem.isOn
         ringSize = d.object(forKey: "ringSize") == nil ? 40 : d.double(forKey: "ringSize")
         cardWidth = d.object(forKey: "cardWidth") == nil ? 372 : d.double(forKey: "cardWidth")
+        ringThickness = d.object(forKey: "ringThickness") == nil ? 4 : d.double(forKey: "ringThickness")
+        cardBarThickness = d.object(forKey: "cardBarThickness") == nil ? 4 : d.double(forKey: "cardBarThickness")
         cardTextSize = d.object(forKey: "cardTextSize") == nil ? 13 : d.double(forKey: "cardTextSize")
         colorRunning = d.string(forKey: "colorRunning") ?? "#D97757"
         colorWaiting = d.string(forKey: "colorWaiting") ?? "#FF9F0A"
@@ -153,7 +157,8 @@ struct SizeSlider: View {
             HStack {
                 Text(title).font(.system(size: 13))
                 Spacer()
-                Text("\(Int(value.rounded())) pt").font(.system(size: 12).monospacedDigit()).foregroundStyle(.secondary)
+                Text(value < 10 ? String(format: "%.1f pt", value) : "\(Int(value.rounded())) pt")
+                    .font(.system(size: 12).monospacedDigit()).foregroundStyle(.secondary)
             }
             Slider(value: $value, in: range)
         }
@@ -167,6 +172,7 @@ struct SettingsView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
             HStack(spacing: 10) {
+                Image(nsImage: appIcon).resizable().frame(width: 34, height: 34)
                 Text("Claude Glance")
                     .font(.system(size: 17, weight: .semibold))
                 Spacer()
@@ -202,8 +208,10 @@ struct SettingsView: View {
                 }
                 SizeSlider(title: t("Размер колец", "Ring size"), value: $s.ringSize, range: 28...96)
                 SizeSlider(title: t("Размер процента", "Percentage size"), value: $s.ringTextSize, range: 7...26)
+                SizeSlider(title: t("Толщина колец", "Ring thickness"), value: $s.ringThickness, range: 1.5...14)
                 SizeSlider(title: t("Ширина карточки", "Card width"), value: $s.cardWidth, range: 280...600)
                 SizeSlider(title: t("Текст карточки", "Card text"), value: $s.cardTextSize, range: 10...22)
+                SizeSlider(title: t("Толщина полоски карточки", "Card bar thickness"), value: $s.cardBarThickness, range: 2...12)
                 HStack {
                     Spacer()
                     Button(t("Сбросить размеры", "Reset sizes")) { s.resetRingSizes(); s.resetCardSizes() }
@@ -420,3 +428,10 @@ final class StatusItemController: NSObject, NSMenuDelegate {
     @objc private func openSettings() { Actions.openSettings() }
     @objc private func quit() { Actions.quit() }
 }
+
+
+// The bundle's own icon file, read directly: the system icon cache can lag behind a rebuild.
+let appIcon: NSImage = {
+    if let url = Bundle.main.url(forResource: "AppIcon", withExtension: "icns"), let img = NSImage(contentsOf: url) { return img }
+    return NSApp.applicationIconImage
+}()

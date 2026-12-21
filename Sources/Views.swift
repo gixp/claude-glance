@@ -149,7 +149,7 @@ final class RingNSView: NSView {
     var fraction: Double? = nil { didSet { update() } }
     var color: NSColor = claudeCoral { didSet { update() } }
     var spinning = false { didSet { update() } }
-    var lineWidth: CGFloat { max(2.5, min(bounds.width, bounds.height) * 0.1) }
+    var lineWidth: CGFloat { min(CGFloat(Settings.shared.ringThickness), min(bounds.width, bounds.height) * 0.3) }
 
     override init(frame: NSRect) { super.init(frame: frame); setup() }
     required init?(coder: NSCoder) { super.init(coder: coder); setup() }
@@ -181,6 +181,8 @@ final class RingNSView: NSView {
         // start at 12 o'clock, go clockwise
         path.addArc(center: c, radius: r, startAngle: .pi / 2, endAngle: .pi / 2 - 2 * .pi, clockwise: true)
         let spin = spinning && fraction == nil
+        track.lineWidth = lineWidth
+        arc.lineWidth = lineWidth
         CATransaction.begin()
         CATransaction.setAnimationDuration(0.6)
         track.frame = b; track.path = path
@@ -288,7 +290,7 @@ struct RowView: View {
             HStack(spacing: 10) {
                 ProgressStrip(fraction: row.progress, color: stateColor(row.state),
                               animating: row.state == .running)
-                    .frame(height: 4 * k)
+                    .frame(height: CGFloat(settings.cardBarThickness))
                 if let p = percentText {
                     Text(p)
                         .font(.system(size: 11 * k, weight: .semibold).monospacedDigit())
@@ -346,12 +348,6 @@ struct CardListView: View {
         let shown = Array(store.rows.prefix(maxRows))
         return VStack(spacing: 0) {
             ForEach(Array(shown.enumerated()), id: \.element.id) { i, row in
-                if i > 0 {
-                    Rectangle()
-                        .fill(Color.primary.opacity(0.10))
-                        .frame(height: 1)
-                        .padding(.horizontal, 16)
-                }
                 RowView(row: row, onDrag: onDrag)
             }
             if store.rows.count > maxRows {
@@ -364,7 +360,7 @@ struct CardListView: View {
         .padding(.vertical, cardVPad)
         .frame(width: cardWidth)
         .fixedSize(horizontal: false, vertical: true)
-        .glassEffect(.regular.interactive(), in: RoundedRectangle(cornerRadius: 26, style: .continuous))
+        .glassEffect(.regular.interactive(), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
         .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { h in onHeight(h) }
         .contextMenu { overlayMenu() }
         .padding(windowPad)
@@ -536,8 +532,8 @@ struct HoverCardView: View {
             HoverRowView(row: row)
                 .frame(width: hoverCardWidth)
                 .fixedSize(horizontal: false, vertical: true)
-                .contentShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
-                .glassEffect(.regular.interactive(), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+                .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .glassEffect(.regular.interactive(), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                 .onTapGesture { onClick(row) }
                 .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { h in onHeight(h) }
                 .onHover { h in ui.cardHovered = h }

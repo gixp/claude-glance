@@ -314,6 +314,7 @@ final class StatusStore: ObservableObject {
     private var finished: [String: Row] = [:]
     private var dismissed = Set<String>()
     private var timer: Timer?
+    private var deskTimer: Timer?
 
     var shouldShow: Bool {
         claudeRunning && (!claudeFrontmost || Settings.shared.showOverClaude || env["CG_FORCE_SHOW"] != nil) && !rows.isEmpty
@@ -326,16 +327,26 @@ final class StatusStore: ObservableObject {
                   NSWorkspace.didLaunchApplicationNotification,
                   NSWorkspace.didTerminateApplicationNotification] {
             nc.addObserver(forName: n, object: nil, queue: .main) { [weak self] _ in
-                MainActor.assumeIsolated { self?.tick() }
+                MainActor.assumeIsolated {
+                    // Front app and desktop first (cheap), so the overlays switch at once;
+                    // the heavier session scan follows on the next run-loop turn.
+                    self?.refreshAppState()
+                    DispatchQueue.main.async { self?.tick() }
+                }
             }
         }
         timer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.tick() }
         }
+        // Closing the last Finder window or opening one changes "on the desktop"
+        // without an app switch, so look five times a second (cheap unless Finder is in front).
+        deskTimer = Timer.scheduledTimer(withTimeInterval: 0.2, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.refreshAppState() }
+        }
         tick()
     }
 
-    private func refreshAppState() {
+    func refreshAppState() {
         let isRunning = !NSRunningApplication.runningApplications(withBundleIdentifier: claudeBundleID).isEmpty
         let front = NSWorkspace.shared.frontmostApplication?.bundleIdentifier == claudeBundleID
         if isRunning != claudeRunning { claudeRunning = isRunning }
