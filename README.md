@@ -11,7 +11,7 @@ A tiny macOS overlay that shows what your **Claude Code chats in the Claude desk
 Each running chat gets a progress ring in a corner of the screen. Hover a ring to see the chat's details on a Liquid Glass card, click it to jump straight into that chat.
 
 <p align="center">
-  <img src="docs/rings.png" width="320" alt="Folded rings, one unfolded on hover">
+  <img src="docs/rings.png" width="760" alt="Folded rings with one card unfolded, annotated">
 </p>
 
 ## What it shows
