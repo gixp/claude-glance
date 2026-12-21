@@ -198,9 +198,9 @@ struct SettingsView: View {
             case 0:
             SettingsSection(title: "") {
                 Picker("", selection: $s.layout) {
-                    Text(t("Кольца + стол", "Rings + desktop")).tag(Settings.Layout.both)
+                    Text(t("Карточки ↔ кольца", "Cards ↔ rings")).tag(Settings.Layout.both)
                     Text(t("Только кольца", "Rings only")).tag(Settings.Layout.rings)
-                    Text(t("Только карточка", "Card only")).tag(Settings.Layout.card)
+                    Text(t("Только карточки", "Cards only")).tag(Settings.Layout.card)
                 }
                 .pickerStyle(.segmented)
                 .labelsHidden()
@@ -415,8 +415,8 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         menu.addItem(.separator())
         let view = NSMenuItem(title: t("Вид", "View"), action: nil, keyEquivalent: "")
         let sub = NSMenu()
-        for (l, title) in [(Settings.Layout.both, t("Кольца + карточка на столе", "Rings + card on the desktop")),
-                           (.rings, t("Только кольца", "Rings only")), (.card, t("Только карточка", "Card only"))] {
+        for (l, title) in [(Settings.Layout.both, t("Карточки на столе, кольца в приложениях", "Cards on the desktop, rings in apps")),
+                           (.rings, t("Только кольца", "Rings only")), (.card, t("Только карточки, на столе", "Cards only, on the desktop"))] {
             let mi = NSMenuItem(title: title, action: #selector(setLayout(_:)), keyEquivalent: "")
             mi.target = self
             mi.representedObject = l.rawValue

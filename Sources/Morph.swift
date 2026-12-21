@@ -182,6 +182,8 @@ final class MorphController {
     private var wide = false
     private var shrinkWork: DispatchWorkItem?
     var enabled = false { didSet { update() } }
+    /// "Cards only": always unfolded, and shown only while the desktop is in focus
+    var cardsOnly = false { didSet { update() } }
 
     private let kCorner = env["CG_SESSIONS_ROOT"] == nil ? "morphCorner" : "testMorphCorner"
     private let margin: CGFloat = 12
@@ -194,8 +196,16 @@ final class MorphController {
         host.sizingOptions = []
         panel.contentView = host
 
-        for pub in [store.$rows.map { _ in () }.eraseToAnyPublisher(),
-                    store.$claudeFrontmost.map { _ in () }.eraseToAnyPublisher(),
+        // $rows fires before the new list is stored and drawn: resize right here,
+        // synchronously, so the stack never shows in a window of the old height
+        rowCount = store.rows.count
+        cancellables.append(store.$rows.sink { [weak self] rows in
+            guard let self else { return }
+            self.rowCount = rows.count
+            if self.visible { self.layout() }
+            DispatchQueue.main.async { self.update() }
+        })
+        for pub in [store.$claudeFrontmost.map { _ in () }.eraseToAnyPublisher(),
                     store.$claudeRunning.map { _ in () }.eraseToAnyPublisher(),
                     store.$desktopFocused.map { _ in () }.eraseToAnyPublisher(),
                     ui.$hoveredRing.map { _ in () }.eraseToAnyPublisher(),
@@ -207,8 +217,9 @@ final class MorphController {
     private var k: CGFloat { CGFloat(Settings.shared.cardTextSize) / 13 }
     private var itemHeight: CGFloat { CGFloat(Settings.shared.cardRingSize) + 16 * k }
 
+    private var rowCount = 0
     private func size(wide: Bool) -> NSSize {
-        let n = CGFloat(max(1, min(store.rows.count, maxRings)))
+        let n = CGFloat(max(1, min(rowCount, maxRings)))
         let h = n * itemHeight + (n - 1) * 8 + windowPad * 2
         let w = (wide ? cardWidth : itemHeight) + windowPad * 2
         return NSSize(width: w, height: h)
@@ -269,12 +280,14 @@ final class MorphController {
             }
         }
         let desk = forced ?? store.desktopFocused
-        if state.expanded != desk {
-            state.expanded = desk
-            if desk { ui.hoveredRing = nil }
+        let open = cardsOnly || desk
+        if state.expanded != open {
+            state.expanded = open
+            if open { ui.hoveredRing = nil }
         }
         let overClaude = !store.claudeFrontmost || Settings.shared.showOverClaude || env["CG_FORCE_SHOW"] != nil
-        let show = enabled && store.claudeRunning && !store.rows.isEmpty && overClaude
+        let place = cardsOnly ? (desk || env["CG_FORCE_SHOW"] != nil) : overClaude
+        let show = enabled && store.claudeRunning && rowCount > 0 && place
         if show {
             layout()
             if !visible { visible = true; visibility.shown = true; fade(panel, in: true) }

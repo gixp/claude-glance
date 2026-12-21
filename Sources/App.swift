@@ -130,6 +130,7 @@ final class CardController {
             self.layout()
         }
         for pub in [store.$rows.map { _ in () }.eraseToAnyPublisher(),
+                    store.$desktopFocused.map { _ in () }.eraseToAnyPublisher(),
                     store.$claudeFrontmost.map { _ in () }.eraseToAnyPublisher(),
                     store.$claudeRunning.map { _ in () }.eraseToAnyPublisher()] {
             cancellables.append(pub.sink { [weak self] in DispatchQueue.main.async { self?.update() } })
@@ -167,7 +168,9 @@ final class CardController {
     }
 
     func update() {
-        let show = enabled && (onDesktop ? store.claudeRunning && !store.rows.isEmpty : store.shouldShow)
+        // cards are for the desktop only: never on top of an app
+        let onDesk = store.desktopFocused || env["CG_FORCE_SHOW"] != nil
+        let show = enabled && store.claudeRunning && !store.rows.isEmpty && onDesk
         if show {
             layout()
             if !visible { visible = true; visibility.shown = true; fade(panel, in: true) }
@@ -427,10 +430,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             let s = Settings.shared
             cancellables.append(s.$layout.sink { [weak self] l in
                 DispatchQueue.main.async {
-                    self?.card.onDesktop = false
-                    self?.card.enabled = (l == .card)
+                    self?.card.enabled = false            // the old floating card is no longer used
                     self?.rings.enabled = (l == .rings)
-                    self?.morph.enabled = (l == .both)
+                    self?.morph.cardsOnly = (l == .card)
+                    self?.morph.enabled = (l == .both || l == .card)
                 }
             })
             cancellables.append(s.$menuBarIcon.sink { [weak self] on in

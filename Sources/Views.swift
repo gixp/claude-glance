@@ -427,9 +427,9 @@ func overlayMenu() -> some View {
     Group {
         Button(t("Настройки…", "Settings…")) { Actions.openSettings() }
         Menu(t("Вид", "View")) {
-            Button(t("Кольца + карточка на столе", "Rings + card on the desktop")) { Settings.shared.layout = .both }
+            Button(t("Карточки на столе, кольца в приложениях", "Cards on the desktop, rings in apps")) { Settings.shared.layout = .both }
             Button(t("Только кольца", "Rings only")) { Settings.shared.layout = .rings }
-            Button(t("Только карточка", "Card only")) { Settings.shared.layout = .card }
+            Button(t("Только карточки, на столе", "Cards only, on the desktop")) { Settings.shared.layout = .card }
         }
         Button(t("Вернуть на место по умолчанию", "Reset position")) { Actions.resetPosition() }
         Divider()

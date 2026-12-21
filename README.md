@@ -42,9 +42,9 @@ The overlay hides while Claude itself is in front, and shows again when you swit
   <img src="docs/card.png" width="420" alt="Chat cards in the style of the macOS low-battery alert">
 </p>
 
-- **Rings + desktop** (default): one element per chat that changes shape. On the desktop (Finder in front with no Finder window open) each chat is a card; in any app the cards fold into their rings, and hovering a ring unfolds just that card. The stack lives in one of the four screen corners (bottom-left by default): hold **Command**, drag it, and it snaps to the nearest corner. It grows away from the corner, and the ring stays on the corner side, so it does not move while its card unfolds.
+- **Cards ↔ rings** (default): one element per chat that changes shape. On the desktop (Finder in front with no Finder window open) each chat is a card; in any app the cards fold into their rings, and hovering a ring unfolds just that card. The stack lives in one of the four screen corners (bottom-left by default): hold **Command**, drag it, and it snaps to the nearest corner. It grows away from the corner, and the ring stays on the corner side, so it does not move while its card unfolds.
 - **Rings only**: a column of rings, bottom-right corner.
-- **Card only**: the same stack of chat cards over your apps, top-right.
+- **Cards only**: the stack of chat cards, shown only while you are on the desktop; nothing over your apps.
 
 Hold **Command** and drag the rings or the card to move them; without Command a click opens the chat. Near the bottom of the screen the ring column grows upward, near the top downward; in the right half the hover card opens to the left, in the left half to the right. Finished chats disappear from both once you open them.
 
