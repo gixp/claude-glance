@@ -428,14 +428,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
 
             let s = Settings.shared
-            cancellables.append(s.$layout.sink { [weak self] l in
-                DispatchQueue.main.async {
-                    self?.card.enabled = false            // the old floating card is no longer used
-                    self?.rings.enabled = (l == .rings)
-                    self?.morph.cardsOnly = (l == .card)
-                    self?.morph.enabled = (l == .both || l == .card)
-                }
-            })
+            // one element for all of it: the corner stack that folds and unfolds
+            card.enabled = false
+            rings.enabled = false
+            morph.cardsOnly = false
+            morph.enabled = true
             cancellables.append(s.$menuBarIcon.sink { [weak self] on in
                 DispatchQueue.main.async { self?.statusItem.setVisible(on) }
             })

@@ -128,6 +128,10 @@ struct MorphItemView: View {
         .frame(width: open ? cardWidth : ring + 2 * pad, height: ring + 2 * pad,
                alignment: ringLeft ? .leading : .trailing)
         .clipShape(shape)
+        // Glass alone leaves the window's pixels transparent, so the pointer would
+        // fall through to the app below and the hover would flicker. A practically
+        // invisible fill makes the whole card catch the pointer.
+        .background(shape.fill(Color.black.opacity(0.012)))
         .glassEffect(.regular.interactive(), in: shape)
         .contentShape(shape)
     }
@@ -183,8 +187,6 @@ final class MorphController {
     private let drag = DragTracker()
     private var cancellables: [AnyCancellable] = []
     private var visible = false
-    private var wide = false
-    private var shrinkWork: DispatchWorkItem?
     var enabled = false { didSet { update() } }
     /// "Cards only": always unfolded, and shown only while the desktop is in focus
     var cardsOnly = false { didSet { update() } }
@@ -212,7 +214,6 @@ final class MorphController {
         for pub in [store.$claudeFrontmost.map { _ in () }.eraseToAnyPublisher(),
                     store.$claudeRunning.map { _ in () }.eraseToAnyPublisher(),
                     store.$desktopFocused.map { _ in () }.eraseToAnyPublisher(),
-                    ui.$hoveredRing.map { _ in () }.eraseToAnyPublisher(),
                     Settings.shared.objectWillChange.map { _ in () }.eraseToAnyPublisher()] {
             cancellables.append(pub.sink { [weak self] in DispatchQueue.main.async { self?.update() } })
         }
@@ -244,32 +245,15 @@ final class MorphController {
         layout()
     }
 
-    // The window is wide while any card is unfolded. It widens at once (content is
-    // pinned to the corner, so nothing jumps) and narrows after the fold animation.
+    // The window always has the unfolded width. It is transparent where there is
+    // no card, so clicks there reach what is below; and because it never changes
+    // width, a card unfolding on hover does not make the column jump sideways.
     private func layout() {
         guard !drag.moving else { return }
-        let wantWide = state.expanded || ui.hoveredRing != nil
-        if wantWide {
-            shrinkWork?.cancel(); shrinkWork = nil
-            wide = true
-            panel.setFrame(frame(wide: true), display: true)
-        } else if wide {
-            panel.setFrame(NSRect(origin: frame(wide: true).origin, size: frame(wide: true).size), display: true)
-            if shrinkWork == nil {
-                let work = DispatchWorkItem { [weak self] in
-                    guard let self else { return }
-                    self.shrinkWork = nil
-                    if !(self.state.expanded || self.ui.hoveredRing != nil) {
-                        self.wide = false
-                        self.panel.setFrame(self.frame(wide: false), display: true)
-                    }
-                }
-                shrinkWork = work
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.75, execute: work)
-            }
-        } else {
-            panel.setFrame(frame(wide: false), display: true)
-        }
+        let f = frame(wide: true)
+        // setting the same frame again resets the hover tracking and makes an
+        // unfolded card fold and unfold in a loop, so only move when it changed
+        if panel.frame != f { panel.setFrame(f, display: true) }
     }
 
     // test hooks: CG_EXPANDED=1|0 fixes the state, CG_TOGGLE=1 flips it every 2 s
@@ -284,7 +268,7 @@ final class MorphController {
             }
         }
         let desk = forced ?? store.desktopFocused
-        let open = cardsOnly || desk
+        let open = cardsOnly || (desk && Settings.shared.expandOnDesktop)
         if state.expanded != open {
             state.expanded = open
             if open { ui.hoveredRing = nil }
@@ -312,7 +296,7 @@ final class MorphController {
             let c: Corner = bottom ? (left ? .bottomLeft : .bottomRight) : (left ? .topLeft : .topRight)
             UserDefaults.standard.set(c.rawValue, forKey: kCorner)
             withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) { state.corner = c }
-            panel.setFrame(frame(wide: wide), display: true, animate: true)
+            panel.setFrame(frame(wide: true), display: true, animate: true)
         }, clicked: { row in
             ui.hoveredRing = nil
             store.open(row)

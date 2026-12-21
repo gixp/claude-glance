@@ -36,17 +36,19 @@ A chat whose main turn has ended but whose **subagents are still running** stays
 
 The overlay hides while Claude itself is in front, and shows again when you switch to another app.
 
-## Layouts
+## One element, two shapes
 
 <p align="center">
   <img src="docs/card.png" width="420" alt="Chat cards in the style of the macOS low-battery alert">
 </p>
 
-- **Cards ↔ rings** (default): one element per chat that changes shape. On the desktop (Finder in front with no Finder window open) each chat is a card; in any app the cards fold into their rings, and hovering a ring unfolds just that card. The stack lives in one of the four screen corners (bottom-left by default): hold **Command**, drag it, and it snaps to the nearest corner. It grows away from the corner. By default the ring is on the side away from the screen edge (cards at the left edge have the ring on the right); a folding card slides its ring into the corner.
-- **Rings only**: a column of rings, bottom-right corner.
-- **Cards only**: the stack of chat cards, shown only while you are on the desktop; nothing over your apps.
+Each chat is one Liquid Glass card styled after the macOS Tahoe low-battery alert: a title (what it is doing), a line under it (which chat, or what it needs from you) and a progress ring with the number inside.
 
-Hold **Command** and drag the rings or the card to move them; without Command a click opens the chat. Near the bottom of the screen the ring column grows upward, near the top downward; in the right half the hover card opens to the left, in the left half to the right. Finished chats disappear from both once you open them.
+- **On the desktop** (Finder in front with no Finder window open) the cards are unfolded.
+- **In any app** each card folds into a glass circle around its ring: the glass shrinks, the corners round off and the text fades under the edge. Back on the desktop they unfold the same way.
+- **Hover a folded ring** to unfold just that card.
+- **Four corners**, bottom-left by default: hold **Command**, drag the stack, and it snaps to the nearest corner. It grows away from the corner. By default the ring sits on the side away from the screen edge, so cards at the left edge have it on the right and a folding card slides its ring into the corner.
+- Click a card or ring to open the chat. Finished chats disappear once you open them.
 
 ## Settings
 
@@ -56,7 +58,7 @@ Open them from the menu bar icon, by right-clicking a ring or the card, or by la
   <img src="docs/settings.png" width="420" alt="Settings window">
 </p>
 
-- **View**: layout, position reset, ring size, percentage size, ring thickness, card width, card text size, which side of the card the ring is on (auto = away from the screen edge, left, right), card ring size and thickness, card corner radius on the text side, menu bar icon
+- **View**: unfold on the desktop (off = always rings, a card only on hover), corner reset, ring side (auto, left, right), card width, text size, ring size, ring thickness, corner radius on the text side, menu bar icon
 - **Colours**: one colour per state (working, needs you, done). Each shows its current colour; "Change colour" opens presets plus hue, saturation and brightness strips
 - **Behaviour**: show on top of Claude itself (on by default), show finished chats and when to remove them, interface language, open at login
 

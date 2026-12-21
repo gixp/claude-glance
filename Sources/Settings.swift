@@ -27,6 +27,8 @@ final class Settings: ObservableObject {
     @Published var cardTextSize: Double { didSet { d.set(cardTextSize, forKey: "cardTextSize") } }
     func resetCardSizes() { cardWidth = 372; cardTextSize = 13; cardBarThickness = 4; cardRingSize = 40; cardLeftRadius = 14 }
     @Published var cardRingSize: Double { didSet { d.set(cardRingSize, forKey: "cardRingSize") } }
+    /// unfold the rings into cards while the desktop is in focus
+    @Published var expandOnDesktop: Bool { didSet { d.set(expandOnDesktop, forKey: "expandOnDesktop") } }
     /// which side of a card the ring sits on: "auto" (the corner's side), "left", "right"
     @Published var ringSide: String { didSet { d.set(ringSide, forKey: "ringSide") } }
     @Published var cardLeftRadius: Double { didSet { d.set(cardLeftRadius, forKey: "cardLeftRadius") } }
@@ -56,6 +58,7 @@ final class Settings: ObservableObject {
         ringThickness = d.object(forKey: "ringThickness") == nil ? 4 : d.double(forKey: "ringThickness")
         cardBarThickness = d.object(forKey: "cardBarThickness") == nil ? 4 : d.double(forKey: "cardBarThickness")
         cardRingSize = d.object(forKey: "cardRingSize") == nil ? 40 : d.double(forKey: "cardRingSize")
+        expandOnDesktop = bool("expandOnDesktop", true)
         ringSide = d.string(forKey: "ringSide") ?? "auto"
         cardLeftRadius = d.object(forKey: "cardLeftRadius") == nil ? 14 : d.double(forKey: "cardLeftRadius")
         cardTextSize = d.object(forKey: "cardTextSize") == nil ? 13 : d.double(forKey: "cardTextSize")
@@ -197,29 +200,20 @@ struct SettingsView: View {
             switch picker.tab {
             case 0:
             SettingsSection(title: "") {
-                Picker("", selection: $s.layout) {
-                    Text(t("Карточки ↔ кольца", "Cards ↔ rings")).tag(Settings.Layout.both)
-                    Text(t("Только кольца", "Rings only")).tag(Settings.Layout.rings)
-                    Text(t("Только карточки", "Cards only")).tag(Settings.Layout.card)
+                Text(t("Каждый чат это одна стеклянная карточка с кругом прогресса. На рабочем столе она развёрнута, в приложениях сжимается в круг; наведение разворачивает её. Стопка стоит в одном из углов: перетащи её с зажатым ⌘, и она прилипнет к ближайшему.",
+                       "Each chat is one glass card with a progress ring. On the desktop it is unfolded; in apps it folds into its ring, and hovering unfolds it. The stack sits in a corner: drag it with ⌘ held and it snaps to the nearest one."))
+                    .font(.system(size: 11)).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                SettingRow(title: t("Разворачивать на рабочем столе", "Unfold on the desktop"),
+                           hint: t("Выключено: всегда круги, карточка только при наведении",
+                                   "Off: always rings; a card only on hover")) {
+                    Toggle("", isOn: $s.expandOnDesktop).toggleStyle(.switch).labelsHidden()
                 }
-                .pickerStyle(.segmented)
-                .labelsHidden()
-                SettingRow(title: t("Позиция", "Position"), hint: t("Кольца: правый нижний угол. Карточка: правый верхний.\nДвигать: зажми ⌘ и тащи.", "Rings: bottom-right corner. Card: top-right.\nTo move: hold ⌘ and drag.")) {
+                SettingRow(title: t("Угол", "Corner"), hint: t("По умолчанию левый нижний", "Bottom-left by default")) {
                     Button(t("Вернуть по умолчанию", "Reset")) { Actions.resetPosition() }
                 }
-                if s.layout == .both {
-                    Text(t("На рабочем столе чаты показаны карточками. В любом приложении карточки сжимаются в кольца; наведение на кольцо разворачивает его карточку. Угол выбирается перетаскиванием с ⌘: стопка прилипает к ближайшему.",
-                           "On the desktop each chat is a card. In any app the cards fold into rings; hovering a ring unfolds its card. Drag with ⌘ to pick a corner: the stack snaps to the nearest one."))
-                        .font(.system(size: 11)).foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                SizeSlider(title: t("Размер колец", "Ring size"), value: $s.ringSize, range: 28...96)
-                SizeSlider(title: t("Размер процента", "Percentage size"), value: $s.ringTextSize, range: 7...26)
-                SizeSlider(title: t("Толщина колец", "Ring thickness"), value: $s.ringThickness, range: 1.5...14)
-                SizeSlider(title: t("Ширина карточки", "Card width"), value: $s.cardWidth, range: 280...600)
-                SizeSlider(title: t("Текст карточки", "Card text"), value: $s.cardTextSize, range: 10...22)
                 HStack {
-                    Text(t("Круг в карточке", "Ring in the card")).font(.system(size: 13))
+                    Text(t("Круг", "Ring")).font(.system(size: 13))
                     Spacer()
                     Picker("", selection: $s.ringSide) {
                         Text(t("Авто", "Auto")).tag("auto")
@@ -228,12 +222,14 @@ struct SettingsView: View {
                     }
                     .pickerStyle(.segmented).labelsHidden().fixedSize()
                 }
-                SizeSlider(title: t("Размер круга в карточке", "Card ring size"), value: $s.cardRingSize, range: 26...64)
-                SizeSlider(title: t("Толщина кольца в карточке", "Card ring thickness"), value: $s.cardBarThickness, range: 1.5...10)
-                SizeSlider(title: t("Скругление слева", "Left corner radius"), value: $s.cardLeftRadius, range: 4...40)
+                SizeSlider(title: t("Ширина карточки", "Card width"), value: $s.cardWidth, range: 280...600)
+                SizeSlider(title: t("Размер текста", "Text size"), value: $s.cardTextSize, range: 10...22)
+                SizeSlider(title: t("Размер круга", "Ring size"), value: $s.cardRingSize, range: 26...64)
+                SizeSlider(title: t("Толщина кольца", "Ring thickness"), value: $s.cardBarThickness, range: 1.5...10)
+                SizeSlider(title: t("Скругление со стороны текста", "Corner radius on the text side"), value: $s.cardLeftRadius, range: 4...40)
                 HStack {
                     Spacer()
-                    Button(t("Сбросить размеры", "Reset sizes")) { s.resetRingSizes(); s.resetCardSizes() }
+                    Button(t("Сбросить размеры", "Reset sizes")) { s.resetCardSizes() }
                 }
                 SettingRow(title: t("Значок в строке меню", "Menu bar icon")) {
                     Toggle("", isOn: $s.menuBarIcon).toggleStyle(.switch).labelsHidden()
@@ -413,18 +409,6 @@ final class StatusItemController: NSObject, NSMenuDelegate {
             menu.addItem(mi)
         }
         menu.addItem(.separator())
-        let view = NSMenuItem(title: t("Вид", "View"), action: nil, keyEquivalent: "")
-        let sub = NSMenu()
-        for (l, title) in [(Settings.Layout.both, t("Карточки на столе, кольца в приложениях", "Cards on the desktop, rings in apps")),
-                           (.rings, t("Только кольца", "Rings only")), (.card, t("Только карточки, на столе", "Cards only, on the desktop"))] {
-            let mi = NSMenuItem(title: title, action: #selector(setLayout(_:)), keyEquivalent: "")
-            mi.target = self
-            mi.representedObject = l.rawValue
-            mi.state = Settings.shared.layout == l ? .on : .off
-            sub.addItem(mi)
-        }
-        view.submenu = sub
-        menu.addItem(view)
         let settings = NSMenuItem(title: t("Настройки…", "Settings…"), action: #selector(openSettings), keyEquivalent: ",")
         settings.target = self
         menu.addItem(settings)
