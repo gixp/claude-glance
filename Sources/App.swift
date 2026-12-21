@@ -354,7 +354,7 @@ final class RingsController {
         let centerY = placement.growsUp
             ? rf.minY + windowPad + ringSize / 2 + CGFloat(i) * step
             : rf.maxY - windowPad - ringSize / 2 - CGFloat(i) * step
-        let w = hoverCardWidth + windowPad * 2, h = cardHeight + windowPad * 2
+        let w = cardWidth + windowPad * 2, h = cardHeight + windowPad * 2
         // 14 pt between the ring and the card glass
         let x = placement.cardOnRight ? rf.maxX - windowPad : rf.minX + windowPad - w
         // The ring at the anchored end lines its card up with its own edge

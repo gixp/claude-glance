@@ -149,7 +149,8 @@ final class RingNSView: NSView {
     var fraction: Double? = nil { didSet { update() } }
     var color: NSColor = claudeCoral { didSet { update() } }
     var spinning = false { didSet { update() } }
-    var lineWidth: CGFloat { min(CGFloat(Settings.shared.ringThickness), min(bounds.width, bounds.height) * 0.3) }
+    var thickness: CGFloat?
+    var lineWidth: CGFloat { min(thickness ?? CGFloat(Settings.shared.ringThickness), min(bounds.width, bounds.height) * 0.3) }
 
     override init(frame: NSRect) { super.init(frame: frame); setup() }
     required init?(coder: NSCoder) { super.init(coder: coder); setup() }
@@ -212,11 +213,98 @@ struct RingProgress: NSViewRepresentable {
     var fraction: Double?
     var color: NSColor
     var spinning: Bool
+    var thickness: CGFloat? = nil
     func makeNSView(context: Context) -> RingNSView { RingNSView() }
     func updateNSView(_ v: RingNSView, context: Context) {
+        v.thickness = thickness
         v.color = color
         v.spinning = spinning
         v.fraction = fraction
+    }
+}
+
+// MARK: - Pill: one chat, styled after the macOS Tahoe low-battery alert
+//
+// A capsule of glass: two lines of text on the left, a progress ring with the
+// number inside on the right.
+
+struct PillView: View {
+    @ObservedObject var settings = Settings.shared
+    let row: Row
+
+    var k: CGFloat { CGFloat(settings.cardTextSize) / 13 }
+    var ring: CGFloat { CGFloat(settings.cardRingSize) }
+    // full round on the right, around the ring; a softer corner on the left
+    var shape: UnevenRoundedRectangle {
+        UnevenRoundedRectangle(topLeadingRadius: CGFloat(settings.cardLeftRadius),
+                               bottomLeadingRadius: CGFloat(settings.cardLeftRadius),
+                               bottomTrailingRadius: 200, topTrailingRadius: 200, style: .continuous)
+    }
+
+    var subtitle: (String, Color) {
+        switch row.state {
+        case .waiting: return (t("Нужен твой ответ в чате", "Needs your answer in the chat"), Color(nsColor: stateColor(.waiting)))
+        case .question: return (t("Вопрос: ", "Question: ") + (row.question ?? t("ждёт ответа", "waiting for an answer")),
+                                Color(nsColor: stateColor(.waiting)))
+        case .running, .done:
+            return (row.title, .secondary)
+        }
+    }
+
+    @ViewBuilder var center: some View {
+        switch row.state {
+        case .running:
+            if let p = row.progress {
+                HStack(alignment: .firstTextBaseline, spacing: 0) {
+                    Text("\(Int((p * 100).rounded()))")
+                        .font(.system(size: ring * 0.27, weight: .semibold, design: .rounded).monospacedDigit())
+                    Text("%").font(.system(size: ring * 0.17, weight: .semibold, design: .rounded))
+                }
+            } else if row.agents > 0 {
+                Text("\(row.agents)")
+                    .font(.system(size: ring * 0.32, weight: .semibold, design: .rounded).monospacedDigit())
+            }
+        case .waiting, .question:
+            Image(systemName: "ellipsis.bubble.fill")
+                .font(.system(size: ring * 0.33, weight: .semibold))
+                .foregroundStyle(Color(nsColor: stateColor(.waiting)))
+        case .done:
+            Image(systemName: "checkmark")
+                .font(.system(size: ring * 0.33, weight: .bold))
+                .foregroundStyle(Color(nsColor: stateColor(.done)))
+        }
+    }
+
+    var body: some View {
+        let sub = subtitle
+        HStack(spacing: 12 * k) {
+            VStack(alignment: .leading, spacing: 2 * k) {
+                Text(row.task ?? row.title)
+                    .font(.system(size: 13 * k, weight: .semibold))
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                Text(sub.0)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                    .foregroundStyle(sub.1)
+                .font(.system(size: 12 * k))
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            ZStack {
+                RingProgress(fraction: row.state == .done || row.state == .question ? 1 : row.progress,
+                             color: stateColor(row.state),
+                             spinning: row.state == .running,
+                             thickness: CGFloat(settings.cardBarThickness))
+                center
+            }
+            .frame(width: ring, height: ring)
+        }
+        .padding(.leading, 20 * k)
+        .padding(.trailing, 9 * k)
+        .padding(.vertical, 8 * k)
+        .frame(width: cardWidth)
+        .contentShape(shape)
+        .glassEffect(.regular.interactive(), in: shape)
     }
 }
 
@@ -346,21 +434,25 @@ struct CardListView: View {
 
     var card: some View {
         let shown = Array(store.rows.prefix(maxRows))
-        return VStack(spacing: 0) {
-            ForEach(Array(shown.enumerated()), id: \.element.id) { i, row in
-                RowView(row: row, onDrag: onDrag)
+        return VStack(spacing: 8) {
+            ForEach(shown) { row in
+                PillView(row: row)
+                    .gesture(
+                        DragGesture(minimumDistance: 0, coordinateSpace: .global)
+                            .onChanged { _ in onDrag(.changed) }
+                            .onEnded { _ in onDrag(.ended(row)) }
+                    )
             }
             if store.rows.count > maxRows {
                 Text(t("и ещё \(store.rows.count - maxRows)", "and \(store.rows.count - maxRows) more"))
                     .font(.system(size: 11, weight: .medium))
                     .foregroundStyle(.secondary)
-                    .frame(height: moreHeight)
+                    .padding(.horizontal, 12).padding(.vertical, 4)
+                    .glassEffect(.regular, in: Capsule())
             }
         }
-        .padding(.vertical, cardVPad)
         .frame(width: cardWidth)
         .fixedSize(horizontal: false, vertical: true)
-        .glassEffect(.regular.interactive(), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
         .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { h in onHeight(h) }
         .contextMenu { overlayMenu() }
         .padding(windowPad)
@@ -529,11 +621,7 @@ struct HoverCardView: View {
 
     var body: some View {
         if let id = target.rowId, let row = store.rows.first(where: { $0.id == id }) {
-            HoverRowView(row: row)
-                .frame(width: hoverCardWidth)
-                .fixedSize(horizontal: false, vertical: true)
-                .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-                .glassEffect(.regular.interactive(), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            PillView(row: row)
                 .onTapGesture { onClick(row) }
                 .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { h in onHeight(h) }
                 .onHover { h in ui.cardHovered = h }

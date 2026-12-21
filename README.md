@@ -39,12 +39,12 @@ The overlay hides while Claude itself is in front, and shows again when you swit
 ## Layouts
 
 <p align="center">
-  <img src="docs/card.png" width="400" alt="All chats in one card">
+  <img src="docs/card.png" width="420" alt="Chat cards in the style of the macOS low-battery alert">
 </p>
 
-- **Rings + desktop** (default): the card with all chats lies on the desktop, below every window, on all Spaces. The rings float over your apps and hide while you are on the desktop (Finder in front with no Finder window open), so you always see one of the two, never both.
+- **Rings + desktop** (default): a stack of chat cards lies on the desktop, below every window, on all Spaces. The rings float over your apps and hide while you are on the desktop (Finder in front with no Finder window open), so you always see one of the two, never both.
 - **Rings only**: a column of rings, bottom-right corner.
-- **Card only**: all chats in a single Liquid Glass card over your apps, top-right.
+- **Card only**: the same stack of chat cards over your apps, top-right.
 
 Hold **Command** and drag the rings or the card to move them; without Command a click opens the chat. Near the bottom of the screen the ring column grows upward, near the top downward; in the right half the hover card opens to the left, in the left half to the right. Finished chats disappear from both once you open them.
 
@@ -56,7 +56,7 @@ Open them from the menu bar icon, by right-clicking a ring or the card, or by la
   <img src="docs/settings.png" width="420" alt="Settings window">
 </p>
 
-- **View**: layout, position reset, ring size, percentage size, ring thickness, card width, card text size, card bar thickness, menu bar icon
+- **View**: layout, position reset, ring size, percentage size, ring thickness, card width, card text size, card ring size and thickness, card left corner radius, menu bar icon
 - **Colours**: one colour per state (working, needs you, done). Each shows its current colour; "Change colour" opens presets plus hue, saturation and brightness strips
 - **Behaviour**: show on top of Claude itself (on by default), show finished chats and when to remove them, interface language, open at login
 

@@ -25,7 +25,9 @@ final class Settings: ObservableObject {
     func resetRingSizes() { ringSize = 40; ringTextSize = 10; ringThickness = 4 }
     @Published var cardWidth: Double { didSet { d.set(cardWidth, forKey: "cardWidth") } }
     @Published var cardTextSize: Double { didSet { d.set(cardTextSize, forKey: "cardTextSize") } }
-    func resetCardSizes() { cardWidth = 372; cardTextSize = 13; cardBarThickness = 4 }
+    func resetCardSizes() { cardWidth = 372; cardTextSize = 13; cardBarThickness = 4; cardRingSize = 40; cardLeftRadius = 14 }
+    @Published var cardRingSize: Double { didSet { d.set(cardRingSize, forKey: "cardRingSize") } }
+    @Published var cardLeftRadius: Double { didSet { d.set(cardLeftRadius, forKey: "cardLeftRadius") } }
     @Published var ringThickness: Double { didSet { d.set(ringThickness, forKey: "ringThickness") } }
     @Published var cardBarThickness: Double { didSet { d.set(cardBarThickness, forKey: "cardBarThickness") } }
     /// "system", "ru" or "en"
@@ -51,6 +53,8 @@ final class Settings: ObservableObject {
         cardWidth = d.object(forKey: "cardWidth") == nil ? 372 : d.double(forKey: "cardWidth")
         ringThickness = d.object(forKey: "ringThickness") == nil ? 4 : d.double(forKey: "ringThickness")
         cardBarThickness = d.object(forKey: "cardBarThickness") == nil ? 4 : d.double(forKey: "cardBarThickness")
+        cardRingSize = d.object(forKey: "cardRingSize") == nil ? 40 : d.double(forKey: "cardRingSize")
+        cardLeftRadius = d.object(forKey: "cardLeftRadius") == nil ? 14 : d.double(forKey: "cardLeftRadius")
         cardTextSize = d.object(forKey: "cardTextSize") == nil ? 13 : d.double(forKey: "cardTextSize")
         colorRunning = d.string(forKey: "colorRunning") ?? "#D97757"
         colorWaiting = d.string(forKey: "colorWaiting") ?? "#FF9F0A"
@@ -211,7 +215,9 @@ struct SettingsView: View {
                 SizeSlider(title: t("Толщина колец", "Ring thickness"), value: $s.ringThickness, range: 1.5...14)
                 SizeSlider(title: t("Ширина карточки", "Card width"), value: $s.cardWidth, range: 280...600)
                 SizeSlider(title: t("Текст карточки", "Card text"), value: $s.cardTextSize, range: 10...22)
-                SizeSlider(title: t("Толщина полоски карточки", "Card bar thickness"), value: $s.cardBarThickness, range: 2...12)
+                SizeSlider(title: t("Размер круга в карточке", "Card ring size"), value: $s.cardRingSize, range: 26...64)
+                SizeSlider(title: t("Толщина кольца в карточке", "Card ring thickness"), value: $s.cardBarThickness, range: 1.5...10)
+                SizeSlider(title: t("Скругление слева", "Left corner radius"), value: $s.cardLeftRadius, range: 4...40)
                 HStack {
                     Spacer()
                     Button(t("Сбросить размеры", "Reset sizes")) { s.resetRingSizes(); s.resetCardSizes() }
