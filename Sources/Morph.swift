@@ -36,7 +36,9 @@ struct MorphItemView: View {
 
     var k: CGFloat { CGFloat(settings.cardTextSize) / 13 }
     var ring: CGFloat { CGFloat(settings.cardRingSize) }
+    var num: CGFloat { CGFloat(settings.cardPercentSize) }       // the number inside the ring
     var pad: CGFloat { 8 * k }
+    var foldedPad: CGFloat { CGFloat(settings.compactPadding) }   // glass around the ring while folded
     // full round on the ring side, a softer corner on the text side; folded it is a circle
     var shape: UnevenRoundedRectangle {
         let soft: CGFloat = open ? CGFloat(settings.cardLeftRadius) : 200, round: CGFloat = 200
@@ -62,20 +64,20 @@ struct MorphItemView: View {
             if let p = row.progress {
                 HStack(alignment: .firstTextBaseline, spacing: 0) {
                     Text("\(Int((p * 100).rounded()))")
-                        .font(.system(size: ring * 0.27, weight: .semibold, design: .rounded).monospacedDigit())
-                    Text("%").font(.system(size: ring * 0.17, weight: .semibold, design: .rounded))
+                        .font(.system(size: num, weight: .semibold, design: .rounded).monospacedDigit())
+                    Text("%").font(.system(size: num * 0.63, weight: .semibold, design: .rounded))
                 }
             } else if row.agents > 0 {
                 Text("\(row.agents)")
-                    .font(.system(size: ring * 0.32, weight: .semibold, design: .rounded).monospacedDigit())
+                    .font(.system(size: num * 1.18, weight: .semibold, design: .rounded).monospacedDigit())
             }
         case .waiting, .question:
             Image(systemName: "ellipsis.bubble.fill")
-                .font(.system(size: ring * 0.33, weight: .semibold))
+                .font(.system(size: num * 1.2, weight: .semibold))
                 .foregroundStyle(Color(nsColor: stateColor(.waiting)))
         case .done:
             Image(systemName: "checkmark")
-                .font(.system(size: ring * 0.33, weight: .bold))
+                .font(.system(size: num * 1.2, weight: .bold))
                 .foregroundStyle(Color(nsColor: stateColor(.done)))
         }
     }
@@ -123,9 +125,9 @@ struct MorphItemView: View {
                 .animation(open ? .easeOut(duration: 0.28).delay(0.12) : .easeIn(duration: 0.16), value: open)
             // folded, the glass circle hugs the ring (no padding); unfolded it comes back
             ringView
-                .padding(open ? pad : 0)
+                .padding(open ? pad : foldedPad)
         }
-        .frame(width: open ? cardWidth : ring, height: open ? ring + 2 * pad : ring,
+        .frame(width: open ? cardWidth : ring + 2 * foldedPad, height: open ? ring + 2 * pad : ring + 2 * foldedPad,
                alignment: ringLeft ? .leading : .trailing)
         .clipShape(shape)
         // Glass alone leaves the window's pixels transparent, so the pointer would
@@ -223,7 +225,9 @@ final class MorphController {
     }
 
     private var k: CGFloat { CGFloat(Settings.shared.cardTextSize) / 13 }
-    private var itemHeight: CGFloat { CGFloat(Settings.shared.cardRingSize) + 16 * k }
+    private var itemHeight: CGFloat {
+        CGFloat(Settings.shared.cardRingSize) + max(16 * k, 2 * CGFloat(Settings.shared.compactPadding))
+    }
 
     private var rowCount = 0
     // Always tall enough for the most chats it can show: a card still fading out

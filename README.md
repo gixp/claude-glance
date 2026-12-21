@@ -58,7 +58,7 @@ Open them from the menu bar icon, by right-clicking a ring or the card, or by la
   <img src="docs/settings.png" width="420" alt="Settings window">
 </p>
 
-- **View**: unfold on the desktop (off = always rings, a card only on hover), corner reset, ring side (auto, left, right), card width, text size, ring size, ring thickness, corner radius on the text side, menu bar icon
+- **View**: unfold on the desktop (off = always rings, a card only on hover), corner reset, ring side (auto, left, right), card width, text size, ring size, percentage size, ring thickness, corner radius on the text side, padding around a folded ring, menu bar icon
 - **Colours**: one colour per state (working, needs you, done). Each shows its current colour; "Change colour" opens presets plus hue, saturation and brightness strips
 - **Behaviour**: show on top of Claude itself (on by default), show finished chats and when to remove them, interface language, open at login
 

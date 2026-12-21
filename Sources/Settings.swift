@@ -25,7 +25,11 @@ final class Settings: ObservableObject {
     func resetRingSizes() { ringSize = 40; ringTextSize = 10; ringThickness = 4 }
     @Published var cardWidth: Double { didSet { d.set(cardWidth, forKey: "cardWidth") } }
     @Published var cardTextSize: Double { didSet { d.set(cardTextSize, forKey: "cardTextSize") } }
-    func resetCardSizes() { cardWidth = 280; cardTextSize = 13; cardBarThickness = 4; cardRingSize = 40; cardLeftRadius = 14 }
+    func resetCardSizes() { cardWidth = 280; cardTextSize = 13; cardBarThickness = 4; cardRingSize = 40; cardLeftRadius = 14; cardPercentSize = 11; compactPadding = 0 }
+    /// glass around the ring while folded, in points
+    @Published var compactPadding: Double { didSet { d.set(compactPadding, forKey: "compactPadding") } }
+    /// size of the number inside the ring
+    @Published var cardPercentSize: Double { didSet { d.set(cardPercentSize, forKey: "cardPercentSize") } }
     @Published var cardRingSize: Double { didSet { d.set(cardRingSize, forKey: "cardRingSize") } }
     /// unfold the rings into cards while the desktop is in focus
     @Published var expandOnDesktop: Bool { didSet { d.set(expandOnDesktop, forKey: "expandOnDesktop") } }
@@ -60,6 +64,8 @@ final class Settings: ObservableObject {
         cardRingSize = d.object(forKey: "cardRingSize") == nil ? 40 : d.double(forKey: "cardRingSize")
         expandOnDesktop = bool("expandOnDesktop", true)
         ringSide = d.string(forKey: "ringSide") ?? "auto"
+        cardPercentSize = d.object(forKey: "cardPercentSize") == nil ? 11 : d.double(forKey: "cardPercentSize")
+        compactPadding = d.object(forKey: "compactPadding") == nil ? 0 : d.double(forKey: "compactPadding")
         cardLeftRadius = d.object(forKey: "cardLeftRadius") == nil ? 14 : d.double(forKey: "cardLeftRadius")
         cardTextSize = d.object(forKey: "cardTextSize") == nil ? 13 : d.double(forKey: "cardTextSize")
         colorRunning = d.string(forKey: "colorRunning") ?? "#D97757"
@@ -225,8 +231,10 @@ struct SettingsView: View {
                 SizeSlider(title: t("Ширина карточки", "Card width"), value: $s.cardWidth, range: 280...600)
                 SizeSlider(title: t("Размер текста", "Text size"), value: $s.cardTextSize, range: 10...22)
                 SizeSlider(title: t("Размер круга", "Ring size"), value: $s.cardRingSize, range: 26...64)
+                SizeSlider(title: t("Размер процента", "Percentage size"), value: $s.cardPercentSize, range: 7...24)
                 SizeSlider(title: t("Толщина кольца", "Ring thickness"), value: $s.cardBarThickness, range: 1.5...10)
                 SizeSlider(title: t("Скругление со стороны текста", "Corner radius on the text side"), value: $s.cardLeftRadius, range: 4...40)
+                SizeSlider(title: t("Отступ в свёрнутом виде", "Padding when folded"), value: $s.compactPadding, range: 0...12)
                 HStack {
                     Spacer()
                     Button(t("Сбросить размеры", "Reset sizes")) { s.resetCardSizes() }
