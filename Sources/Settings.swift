@@ -25,7 +25,7 @@ final class Settings: ObservableObject {
     func resetRingSizes() { ringSize = 40; ringTextSize = 10; ringThickness = 4 }
     @Published var cardWidth: Double { didSet { d.set(cardWidth, forKey: "cardWidth") } }
     @Published var cardTextSize: Double { didSet { d.set(cardTextSize, forKey: "cardTextSize") } }
-    func resetCardSizes() { cardWidth = 372; cardTextSize = 13; cardBarThickness = 4; cardRingSize = 40; cardLeftRadius = 14 }
+    func resetCardSizes() { cardWidth = 280; cardTextSize = 13; cardBarThickness = 4; cardRingSize = 40; cardLeftRadius = 14 }
     @Published var cardRingSize: Double { didSet { d.set(cardRingSize, forKey: "cardRingSize") } }
     /// unfold the rings into cards while the desktop is in focus
     @Published var expandOnDesktop: Bool { didSet { d.set(expandOnDesktop, forKey: "expandOnDesktop") } }
@@ -51,10 +51,10 @@ final class Settings: ObservableObject {
         showOverClaude = bool("showOverClaude", true)
         showFinished = bool("showFinished", true)
         finishedTTLMinutes = d.object(forKey: "finishedTTLMinutes") == nil ? 0 : d.integer(forKey: "finishedTTLMinutes")
-        menuBarIcon = bool("menuBarIcon", true)
+        menuBarIcon = bool("menuBarIcon", false)
         launchAtLogin = LoginItem.isOn
         ringSize = d.object(forKey: "ringSize") == nil ? 40 : d.double(forKey: "ringSize")
-        cardWidth = d.object(forKey: "cardWidth") == nil ? 372 : d.double(forKey: "cardWidth")
+        cardWidth = d.object(forKey: "cardWidth") == nil ? 280 : d.double(forKey: "cardWidth")
         ringThickness = d.object(forKey: "ringThickness") == nil ? 4 : d.double(forKey: "ringThickness")
         cardBarThickness = d.object(forKey: "cardBarThickness") == nil ? 4 : d.double(forKey: "cardBarThickness")
         cardRingSize = d.object(forKey: "cardRingSize") == nil ? 40 : d.double(forKey: "cardRingSize")
@@ -209,7 +209,7 @@ struct SettingsView: View {
                                    "Off: always rings; a card only on hover")) {
                     Toggle("", isOn: $s.expandOnDesktop).toggleStyle(.switch).labelsHidden()
                 }
-                SettingRow(title: t("Угол", "Corner"), hint: t("По умолчанию левый нижний", "Bottom-left by default")) {
+                SettingRow(title: t("Угол", "Corner"), hint: t("По умолчанию правый нижний", "Bottom-right by default")) {
                     Button(t("Вернуть по умолчанию", "Reset")) { Actions.resetPosition() }
                 }
                 HStack {

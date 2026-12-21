@@ -196,12 +196,15 @@ final class MorphController {
 
     init(store: StatusStore) {
         self.store = store
-        state.corner = Corner(rawValue: env["CG_CORNER"] ?? UserDefaults.standard.string(forKey: kCorner) ?? "") ?? .bottomLeft
+        state.corner = Corner(rawValue: env["CG_CORNER"] ?? UserDefaults.standard.string(forKey: kCorner) ?? "") ?? .bottomRight
         let host = FirstMouseHostingView(rootView: MorphView(store: store, ui: ui, state: state, visibility: visibility,
                                                              onDrag: { [weak self] p in self?.handleDrag(p) }))
         host.sizingOptions = []
         panel.contentView = host
 
+        if let id = env["CG_HOVER"] {      // test hook: pretend a folded ring is hovered
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in self?.ui.hoveredRing = id }
+        }
         // $rows fires before the new list is stored and drawn: resize right here,
         // synchronously, so the stack never shows in a window of the old height
         rowCount = store.rows.count
@@ -241,7 +244,7 @@ final class MorphController {
 
     func resetPosition() {
         UserDefaults.standard.removeObject(forKey: kCorner)
-        state.corner = .bottomLeft
+        state.corner = .bottomRight
         layout()
     }
 

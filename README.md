@@ -11,7 +11,7 @@ A tiny macOS overlay that shows what your **Claude Code chats in the Claude desk
 Each running chat gets a progress ring in a corner of the screen. Hover a ring to see the chat's details on a Liquid Glass card, click it to jump straight into that chat.
 
 <p align="center">
-  <img src="docs/rings.png" width="520" alt="Progress rings with a hover card">
+  <img src="docs/rings.png" width="320" alt="Folded rings, one unfolded on hover">
 </p>
 
 ## What it shows
@@ -47,7 +47,7 @@ Each chat is one Liquid Glass card styled after the macOS Tahoe low-battery aler
 - **On the desktop** (Finder in front with no Finder window open) the cards are unfolded.
 - **In any app** each card folds into a glass circle around its ring: the glass shrinks, the corners round off and the text fades under the edge. Back on the desktop they unfold the same way.
 - **Hover a folded ring** to unfold just that card.
-- **Four corners**, bottom-left by default: hold **Command**, drag the stack, and it snaps to the nearest corner. It grows away from the corner. By default the ring sits on the side away from the screen edge, so cards at the left edge have it on the right and a folding card slides its ring into the corner.
+- **Four corners**, bottom-right by default: hold **Command**, drag the stack, and it snaps to the nearest corner. It grows away from the corner. By default the ring sits on the side away from the screen edge, so cards at the right edge (the default) have it on the left and a folding card slides its ring into the corner.
 - Click a card or ring to open the chat. Finished chats disappear once you open them.
 
 ## Settings
