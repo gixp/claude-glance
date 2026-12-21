@@ -163,11 +163,6 @@ final class RingNSView: NSView {
             l.lineCap = .round
             layer?.addSublayer(l)
         }
-        // A dark halo keeps the ring readable on light backgrounds.
-        layer?.shadowColor = NSColor.black.cgColor
-        layer?.shadowOpacity = 0.35
-        layer?.shadowRadius = 3
-        layer?.shadowOffset = .zero
     }
 
     override func layout() { super.layout(); update() }
@@ -514,7 +509,6 @@ struct RingView: View {
                          spinning: row.state == .running)
             center
                 .foregroundStyle(.white)
-                .shadow(color: .black.opacity(0.6), radius: 2)
         }
         .frame(width: ringSize, height: ringSize)
         .scaleEffect(hovered ? 1.12 : 1)

@@ -88,7 +88,6 @@ struct MorphItemView: View {
                          thickness: CGFloat(settings.cardBarThickness))
             center
                 .foregroundStyle(.white)
-                .shadow(color: .black.opacity(open ? 0 : 0.6), radius: 2)
         }
         .frame(width: ring, height: ring)
     }
