@@ -145,7 +145,7 @@ struct MorphView: View {
             VStack(alignment: state.corner.left ? .leading : .trailing, spacing: 8) {
                 ForEach(ordered) { row in
                     MorphItemView(row: row, open: state.expanded || ui.hoveredRing == row.id,
-                                  ringLeft: state.corner.left)
+                                  ringLeft: settings.ringSide == "auto" ? state.corner.left : settings.ringSide == "left")
                         .onHover { h in
                             guard !state.expanded else { return }
                             if h { ui.hoveredRing = row.id } else if ui.hoveredRing == row.id { ui.hoveredRing = nil }

@@ -235,10 +235,14 @@ struct PillView: View {
     var k: CGFloat { CGFloat(settings.cardTextSize) / 13 }
     var ring: CGFloat { CGFloat(settings.cardRingSize) }
     // full round on the right, around the ring; a softer corner on the left
+    var ringLeft: Bool { settings.ringSide == "left" }
     var shape: UnevenRoundedRectangle {
-        UnevenRoundedRectangle(topLeadingRadius: CGFloat(settings.cardLeftRadius),
-                               bottomLeadingRadius: CGFloat(settings.cardLeftRadius),
-                               bottomTrailingRadius: 200, topTrailingRadius: 200, style: .continuous)
+        let soft = CGFloat(settings.cardLeftRadius), round: CGFloat = 200
+        return ringLeft
+            ? UnevenRoundedRectangle(topLeadingRadius: round, bottomLeadingRadius: round,
+                                     bottomTrailingRadius: soft, topTrailingRadius: soft, style: .continuous)
+            : UnevenRoundedRectangle(topLeadingRadius: soft, bottomLeadingRadius: soft,
+                                     bottomTrailingRadius: round, topTrailingRadius: round, style: .continuous)
     }
 
     var subtitle: (String, Color) {
@@ -278,6 +282,16 @@ struct PillView: View {
     var body: some View {
         let sub = subtitle
         HStack(spacing: 12 * k) {
+            if ringLeft {
+            ZStack {
+                RingProgress(fraction: row.state == .done || row.state == .question ? 1 : row.progress,
+                             color: stateColor(row.state),
+                             spinning: row.state == .running,
+                             thickness: CGFloat(settings.cardBarThickness))
+                center
+            }
+            .frame(width: ring, height: ring)
+            }
             VStack(alignment: .leading, spacing: 2 * k) {
                 Text(row.task ?? row.title)
                     .font(.system(size: 13 * k, weight: .semibold))
@@ -290,6 +304,7 @@ struct PillView: View {
                 .font(.system(size: 12 * k))
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+            if !ringLeft {
             ZStack {
                 RingProgress(fraction: row.state == .done || row.state == .question ? 1 : row.progress,
                              color: stateColor(row.state),
@@ -298,9 +313,10 @@ struct PillView: View {
                 center
             }
             .frame(width: ring, height: ring)
+            }
         }
-        .padding(.leading, 20 * k)
-        .padding(.trailing, 9 * k)
+        .padding(.leading, ringLeft ? 9 * k : 20 * k)
+        .padding(.trailing, ringLeft ? 20 * k : 9 * k)
         .padding(.vertical, 8 * k)
         .frame(width: cardWidth)
         .contentShape(shape)
