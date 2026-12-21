@@ -121,10 +121,11 @@ struct MorphItemView: View {
                 .padding(ringLeft ? .trailing : .leading, 20 * k)
                 .opacity(open ? 1 : 0)
                 .animation(open ? .easeOut(duration: 0.28).delay(0.12) : .easeIn(duration: 0.16), value: open)
+            // folded, the glass circle hugs the ring (no padding); unfolded it comes back
             ringView
-                .padding(pad)
+                .padding(open ? pad : 0)
         }
-        .frame(width: open ? cardWidth : ring + 2 * pad, height: ring + 2 * pad,
+        .frame(width: open ? cardWidth : ring, height: open ? ring + 2 * pad : ring,
                alignment: ringLeft ? .leading : .trailing)
         .clipShape(shape)
         // Glass alone leaves the window's pixels transparent, so the pointer would
@@ -225,8 +226,11 @@ final class MorphController {
     private var itemHeight: CGFloat { CGFloat(Settings.shared.cardRingSize) + 16 * k }
 
     private var rowCount = 0
+    // Always tall enough for the most chats it can show: a card still fading out
+    // or a list that just grew never gets cut by the window edge. The empty part is
+    // transparent, so clicks there reach what is below.
     private func size(wide: Bool) -> NSSize {
-        let n = CGFloat(max(1, min(rowCount, maxRings)))
+        let n = CGFloat(maxRings)
         let h = n * itemHeight + (n - 1) * 8 + windowPad * 2
         let w = (wide ? cardWidth : itemHeight) + windowPad * 2
         return NSSize(width: w, height: h)
