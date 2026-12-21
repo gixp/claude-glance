@@ -1,0 +1,304 @@
+// "Rings + desktop" layout: one element per chat that changes shape.
+// On the desktop it is a card (title, line under it, ring); in any app it
+// folds into just its ring. Hovering a folded ring unfolds that one card.
+// The column sits in one of the four screen corners and grows away from it;
+// the ring is always on the corner side, so it stays put while the card unfolds.
+
+import AppKit
+import SwiftUI
+import Combine
+
+enum Corner: String, CaseIterable {
+    case bottomLeft, bottomRight, topLeft, topRight
+    var left: Bool { self == .bottomLeft || self == .topLeft }
+    var bottom: Bool { self == .bottomLeft || self == .bottomRight }
+    var alignment: Alignment {
+        switch self {
+        case .bottomLeft: return .bottomLeading
+        case .bottomRight: return .bottomTrailing
+        case .topLeft: return .topLeading
+        case .topRight: return .topTrailing
+        }
+    }
+}
+
+final class MorphState: ObservableObject {
+    @Published var expanded = false        // the desktop is in focus
+    @Published var corner: Corner = .bottomLeft
+}
+
+struct MorphItemView: View {
+    @ObservedObject var settings = Settings.shared
+    let row: Row
+    let open: Bool
+    let ringLeft: Bool
+
+    var k: CGFloat { CGFloat(settings.cardTextSize) / 13 }
+    var ring: CGFloat { CGFloat(settings.cardRingSize) }
+    var pad: CGFloat { 8 * k }
+    // full round on the ring side, a softer corner on the text side
+    var shape: UnevenRoundedRectangle {
+        let soft = CGFloat(settings.cardLeftRadius), round: CGFloat = 200
+        return ringLeft
+            ? UnevenRoundedRectangle(topLeadingRadius: round, bottomLeadingRadius: round,
+                                     bottomTrailingRadius: soft, topTrailingRadius: soft, style: .continuous)
+            : UnevenRoundedRectangle(topLeadingRadius: soft, bottomLeadingRadius: soft,
+                                     bottomTrailingRadius: round, topTrailingRadius: round, style: .continuous)
+    }
+
+    var subtitle: (String, Color) {
+        switch row.state {
+        case .waiting: return (t("Нужен твой ответ в чате", "Needs your answer in the chat"), Color(nsColor: stateColor(.waiting)))
+        case .question: return (t("Вопрос: ", "Question: ") + (row.question ?? t("ждёт ответа", "waiting for an answer")),
+                                Color(nsColor: stateColor(.waiting)))
+        case .running, .done: return (row.title, .secondary)
+        }
+    }
+
+    @ViewBuilder var center: some View {
+        switch row.state {
+        case .running:
+            if let p = row.progress {
+                HStack(alignment: .firstTextBaseline, spacing: 0) {
+                    Text("\(Int((p * 100).rounded()))")
+                        .font(.system(size: ring * 0.27, weight: .semibold, design: .rounded).monospacedDigit())
+                    Text("%").font(.system(size: ring * 0.17, weight: .semibold, design: .rounded))
+                }
+            } else if row.agents > 0 {
+                Text("\(row.agents)")
+                    .font(.system(size: ring * 0.32, weight: .semibold, design: .rounded).monospacedDigit())
+            }
+        case .waiting, .question:
+            Image(systemName: "ellipsis.bubble.fill")
+                .font(.system(size: ring * 0.33, weight: .semibold))
+                .foregroundStyle(Color(nsColor: stateColor(.waiting)))
+        case .done:
+            Image(systemName: "checkmark")
+                .font(.system(size: ring * 0.33, weight: .bold))
+                .foregroundStyle(Color(nsColor: stateColor(.done)))
+        }
+    }
+
+    var ringView: some View {
+        ZStack {
+            RingProgress(fraction: row.state == .done || row.state == .question ? 1 : row.progress,
+                         color: stateColor(row.state),
+                         spinning: row.state == .running,
+                         thickness: CGFloat(settings.cardBarThickness))
+            center
+                .foregroundStyle(.white)
+                .shadow(color: .black.opacity(open ? 0 : 0.6), radius: 2)
+        }
+        .frame(width: ring, height: ring)
+    }
+
+    var text: some View {
+        let sub = subtitle
+        return VStack(alignment: .leading, spacing: 2 * k) {
+            Text(row.task ?? row.title)
+                .font(.system(size: 13 * k, weight: .semibold))
+                .lineLimit(1)
+                .truncationMode(.tail)
+            Text(sub.0)
+                .font(.system(size: 12 * k))
+                .foregroundStyle(sub.1)
+                .lineLimit(1)
+                .truncationMode(.tail)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    var body: some View {
+        HStack(spacing: 12 * k) {
+            if ringLeft { ringView }
+            if open { text.transition(.opacity.combined(with: .scale(scale: 0.96, anchor: ringLeft ? .leading : .trailing))) }
+            if !ringLeft { ringView }
+        }
+        .padding(.leading, open && !ringLeft ? 20 * k : pad)
+        .padding(.trailing, open && ringLeft ? 20 * k : pad)
+        .frame(width: open ? cardWidth : ring + 2 * pad, height: ring + 2 * pad,
+               alignment: ringLeft ? .leading : .trailing)
+        .background {
+            if open {
+                Color.clear
+                    .glassEffect(.regular.interactive(), in: shape)
+                    .transition(.opacity)
+            }
+        }
+        .contentShape(shape)
+    }
+}
+
+struct MorphView: View {
+    @ObservedObject var settings = Settings.shared
+    @ObservedObject var store: StatusStore
+    @ObservedObject var ui: UIState
+    @ObservedObject var state: MorphState
+    @ObservedObject var visibility: Visibility
+    let onDrag: (DragPhase) -> Void
+
+    var body: some View {
+        if visibility.shown {
+            let rows = Array(store.rows.prefix(maxRings))
+            // the most important chat sits at the corner, the rest stack away from it
+            let ordered = state.corner.bottom ? Array(rows.reversed()) : rows
+            VStack(alignment: state.corner.left ? .leading : .trailing, spacing: 8) {
+                ForEach(ordered) { row in
+                    MorphItemView(row: row, open: state.expanded || ui.hoveredRing == row.id,
+                                  ringLeft: state.corner.left)
+                        .onHover { h in
+                            guard !state.expanded else { return }
+                            if h { ui.hoveredRing = row.id } else if ui.hoveredRing == row.id { ui.hoveredRing = nil }
+                        }
+                        .gesture(
+                            DragGesture(minimumDistance: 0, coordinateSpace: .global)
+                                .onChanged { _ in onDrag(.changed) }
+                                .onEnded { _ in onDrag(.ended(row)) }
+                        )
+                }
+            }
+            .padding(windowPad)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: state.corner.alignment)
+            .animation(.spring(response: 0.42, dampingFraction: 0.84), value: state.expanded)
+            .animation(.spring(response: 0.34, dampingFraction: 0.84), value: ui.hoveredRing)
+            .animation(.spring(response: 0.4, dampingFraction: 0.85), value: store.rows.map(\.id))
+            .contextMenu { overlayMenu() }
+        } else {
+            Color.clear
+        }
+    }
+}
+
+@MainActor
+final class MorphController {
+    let store: StatusStore
+    let ui = UIState()
+    let state = MorphState()
+    let visibility = Visibility()
+    let panel = makeOverlayPanel()
+    private let drag = DragTracker()
+    private var cancellables: [AnyCancellable] = []
+    private var visible = false
+    private var wide = false
+    private var shrinkWork: DispatchWorkItem?
+    var enabled = false { didSet { update() } }
+
+    private let kCorner = env["CG_SESSIONS_ROOT"] == nil ? "morphCorner" : "testMorphCorner"
+    private let margin: CGFloat = 12
+
+    init(store: StatusStore) {
+        self.store = store
+        state.corner = Corner(rawValue: env["CG_CORNER"] ?? UserDefaults.standard.string(forKey: kCorner) ?? "") ?? .bottomLeft
+        let host = FirstMouseHostingView(rootView: MorphView(store: store, ui: ui, state: state, visibility: visibility,
+                                                             onDrag: { [weak self] p in self?.handleDrag(p) }))
+        host.sizingOptions = []
+        panel.contentView = host
+
+        for pub in [store.$rows.map { _ in () }.eraseToAnyPublisher(),
+                    store.$claudeFrontmost.map { _ in () }.eraseToAnyPublisher(),
+                    store.$claudeRunning.map { _ in () }.eraseToAnyPublisher(),
+                    store.$desktopFocused.map { _ in () }.eraseToAnyPublisher(),
+                    ui.$hoveredRing.map { _ in () }.eraseToAnyPublisher(),
+                    Settings.shared.objectWillChange.map { _ in () }.eraseToAnyPublisher()] {
+            cancellables.append(pub.sink { [weak self] in DispatchQueue.main.async { self?.update() } })
+        }
+    }
+
+    private var k: CGFloat { CGFloat(Settings.shared.cardTextSize) / 13 }
+    private var itemHeight: CGFloat { CGFloat(Settings.shared.cardRingSize) + 16 * k }
+
+    private func size(wide: Bool) -> NSSize {
+        let n = CGFloat(max(1, min(store.rows.count, maxRings)))
+        let h = n * itemHeight + (n - 1) * 8 + windowPad * 2
+        let w = (wide ? cardWidth : itemHeight) + windowPad * 2
+        return NSSize(width: w, height: h)
+    }
+
+    private func frame(wide: Bool) -> NSRect {
+        let s = size(wide: wide)
+        let vf = (NSScreen.screens.first ?? NSScreen.main!).visibleFrame
+        let c = state.corner
+        let x = c.left ? vf.minX + margin - windowPad : vf.maxX - margin + windowPad - s.width
+        let y = c.bottom ? vf.minY + margin - windowPad : vf.maxY - margin + windowPad - s.height
+        return NSRect(x: x, y: y, width: s.width, height: s.height)
+    }
+
+    func resetPosition() {
+        UserDefaults.standard.removeObject(forKey: kCorner)
+        state.corner = .bottomLeft
+        layout()
+    }
+
+    // The window is wide while any card is unfolded. It widens at once (content is
+    // pinned to the corner, so nothing jumps) and narrows after the fold animation.
+    private func layout() {
+        guard !drag.moving else { return }
+        let wantWide = state.expanded || ui.hoveredRing != nil
+        if wantWide {
+            shrinkWork?.cancel(); shrinkWork = nil
+            wide = true
+            panel.setFrame(frame(wide: true), display: true)
+        } else if wide {
+            panel.setFrame(NSRect(origin: frame(wide: true).origin, size: frame(wide: true).size), display: true)
+            if shrinkWork == nil {
+                let work = DispatchWorkItem { [weak self] in
+                    guard let self else { return }
+                    self.shrinkWork = nil
+                    if !(self.state.expanded || self.ui.hoveredRing != nil) {
+                        self.wide = false
+                        self.panel.setFrame(self.frame(wide: false), display: true)
+                    }
+                }
+                shrinkWork = work
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.5, execute: work)
+            }
+        } else {
+            panel.setFrame(frame(wide: false), display: true)
+        }
+    }
+
+    // test hooks: CG_EXPANDED=1|0 fixes the state, CG_TOGGLE=1 flips it every 2 s
+    private var forced: Bool? = env["CG_EXPANDED"].map { $0 == "1" }
+    private var toggleTimer: Timer?
+
+    func update() {
+        if env["CG_TOGGLE"] != nil && toggleTimer == nil {
+            forced = true
+            toggleTimer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in
+                MainActor.assumeIsolated { self?.forced?.toggle(); self?.update() }
+            }
+        }
+        let desk = forced ?? store.desktopFocused
+        if state.expanded != desk {
+            state.expanded = desk
+            if desk { ui.hoveredRing = nil }
+        }
+        let overClaude = !store.claudeFrontmost || Settings.shared.showOverClaude || env["CG_FORCE_SHOW"] != nil
+        let show = enabled && store.claudeRunning && !store.rows.isEmpty && overClaude
+        if show {
+            layout()
+            if !visible { visible = true; visibility.shown = true; fade(panel, in: true) }
+        } else if visible {
+            visible = false
+            fade(panel, in: false) { [weak self] in
+                guard let self, !self.visible else { return }
+                self.panel.orderOut(nil)
+            }
+        }
+    }
+
+    // Command-drag anywhere; on release the column snaps to the nearest corner.
+    private func handleDrag(_ phase: DragPhase) {
+        drag.handle(phase, panel: panel, canMove: NSEvent.modifierFlags.contains(.command), movedTo: { f in
+            let vf = screenContaining(NSPoint(x: f.midX, y: f.midY)).visibleFrame
+            let left = f.midX < vf.midX, bottom = f.midY < vf.midY
+            let c: Corner = bottom ? (left ? .bottomLeft : .bottomRight) : (left ? .topLeft : .topRight)
+            UserDefaults.standard.set(c.rawValue, forKey: kCorner)
+            withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) { state.corner = c }
+            panel.setFrame(frame(wide: wide), display: true, animate: true)
+        }, clicked: { row in
+            ui.hoveredRing = nil
+            store.open(row)
+        })
+    }
+}

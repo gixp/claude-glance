@@ -205,8 +205,8 @@ struct SettingsView: View {
                     Button(t("Вернуть по умолчанию", "Reset")) { Actions.resetPosition() }
                 }
                 if s.layout == .both {
-                    Text(t("Карточка со всеми чатами лежит на рабочем столе, под окнами. Кольца плавают поверх приложений и прячутся, когда ты на рабочем столе.",
-                           "The card with all chats lies on the desktop, below windows. The rings float over apps and hide while you are on the desktop."))
+                    Text(t("На рабочем столе чаты показаны карточками. В любом приложении карточки сжимаются в кольца; наведение на кольцо разворачивает его карточку. Угол выбирается перетаскиванием с ⌘: стопка прилипает к ближайшему.",
+                           "On the desktop each chat is a card. In any app the cards fold into rings; hovering a ring unfolds its card. Drag with ⌘ to pick a corner: the stack snaps to the nearest one."))
                         .font(.system(size: 11)).foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }

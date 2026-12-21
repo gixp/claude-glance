@@ -405,6 +405,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     var store: StatusStore!
     var card: CardController!
     var rings: RingsController!
+    var morph: MorphController!
     var settingsWindow: SettingsWindowController!
     var statusItem: StatusItemController!
     var cancellables: [AnyCancellable] = []
@@ -414,18 +415,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             store = StatusStore()
             card = CardController(store: store)
             rings = RingsController(store: store)
+            morph = MorphController(store: store)
             settingsWindow = SettingsWindowController()
             statusItem = StatusItemController(store: store)
 
             Actions.openSettings = { [weak self] in self?.settingsWindow.show() }
-            Actions.resetPosition = { [weak self] in self?.card.resetPosition(); self?.rings.resetPosition() }
+            Actions.resetPosition = { [weak self] in
+                self?.card.resetPosition(); self?.rings.resetPosition(); self?.morph.resetPosition()
+            }
 
             let s = Settings.shared
             cancellables.append(s.$layout.sink { [weak self] l in
                 DispatchQueue.main.async {
-                    self?.card.onDesktop = (l == .both)
-                    self?.card.enabled = (l != .rings)
-                    self?.rings.enabled = (l != .card)
+                    self?.card.onDesktop = false
+                    self?.card.enabled = (l == .card)
+                    self?.rings.enabled = (l == .rings)
+                    self?.morph.enabled = (l == .both)
                 }
             })
             cancellables.append(s.$menuBarIcon.sink { [weak self] on in
